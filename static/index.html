@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Music Manager</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+</head>
+
+<body>
+    <div class="app-container">
+        <header>
+            <h1>Music Manager</h1>
+            <div class="header-actions">
+                <button id="settings-btn" class="btn-icon" title="Settings / Change Directory">
+                    <span class="material-icons">settings</span>
+                </button>
+                <button id="create-playlist-btn" class="btn-icon" title="Add to Playlist">
+                    <span class="material-icons">playlist_add</span>
+                </button>
+            </div>
+        </header>
+
+        <div class="main-layout">
+            <aside>
+                <h3>Library</h3>
+                <div class="sidebar-item active" id="nav-all-songs">
+                    <span class="material-icons">library_music</span> All Songs
+                </div>
+                <h3>Playlists</h3>
+                <div id="sidebar-playlists">
+                    <!-- Playlist names injected here -->
+                </div>
+            </aside>
+
+            <main id="playlist-container">
+                <div class="toolbar">
+                    <div class="toolbar-left">
+                        <span id="view-title" class="pill">All Songs</span>
+                        <input id="search-input" class="search" type="text" placeholder="Search songs…">
+                    </div>
+                    <button id="select-all-btn" class="btn" title="Select all visible songs">
+                        <span class="material-icons">select_all</span>
+                        Select all
+                    </button>
+                    <button id="shuffle-btn" class="btn btn-primary" title="Shuffle current playlist" style="display:none;">
+                        <span class="material-icons">shuffle</span>
+                        Shuffle
+                    </button>
+                    <button id="remove-btn" class="btn btn-danger" title="Remove selected from playlist" style="display:none;">
+                        <span class="material-icons">remove_circle</span>
+                        Remove
+                    </button>
+                </div>
+                <div id="songs-list"></div>
+            </main>
+        </div>
+    </div>
+
+    <div style="position: fixed; right: 16px; bottom: 16px;">
+        <button id="export-btn" class="btn-icon" title="Export to Phone" style="display:none;">
+            <span class="material-icons">save_alt</span>
+        </button>
+    </div>
+
+    <!-- Create/Export/Add Modal -->
+    <div id="modal-overlay" class="modal-overlay">
+        <div class="modal">
+            <h2 id="modal-title">Create Playlist</h2>
+
+            <!-- Create New Section -->
+            <div id="create-section">
+                <div class="form-group" id="name-group">
+                    <label>Create New Playlist</label>
+                    <input type="text" id="playlist-name-input" placeholder="My Awesome Mix">
+                </div>
+            </div>
+
+            <!-- Existing Playlists Section (Add Mode) -->
+            <div id="existing-list-group" style="display:none; margin-bottom: 20px;">
+                <label>Add to Existing:</label>
+                <div id="existing-playlists-container"
+                    style="max-height: 150px; overflow-y: auto; border: 1px solid #444; padding: 10px; border-radius: 4px; background: #1a1a1a;">
+                    <!-- Checkboxes injected here -->
+                </div>
+            </div>
+
+            <!-- Config Mode Input -->
+            <div class="form-group" id="config-group" style="display:none;">
+                <label>Music Directory Path</label>
+                <input type="text" id="config-path-input" placeholder="/home/user/Music">
+            </div>
+
+            <div class="form-group" id="phone-base-group" style="display:none;">
+                <label>Phone Base Path (Optional)</label>
+                <input type="text" id="phone-base-input" placeholder="/storage/emulated/0/Music">
+                <small style="color:#888; display:block; margin-top:5px;">
+                    If set, creates a copy with path substitution for Android/Device.
+                </small>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="modal-cancel">Cancel</button>
+                <button class="btn btn-primary" id="modal-save">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+
+</html>
