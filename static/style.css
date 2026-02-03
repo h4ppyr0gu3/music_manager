@@ -231,6 +231,11 @@ h1 {
     box-shadow: inset 0 0 0 1px rgba(79, 209, 197, 0.25), 0 0 0 1px rgba(79, 209, 197, 0.08);
 }
 
+.playlist-item.selected {
+    background: rgba(79, 209, 197, 0.08);
+    box-shadow: inset 0 0 0 1px rgba(79, 209, 197, 0.25), 0 0 0 1px rgba(79, 209, 197, 0.08);
+}
+
 .playlist-item .row-main {
     display: flex;
     align-items: center;

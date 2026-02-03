@@ -45,6 +45,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let playlistSongIndex = new Map(); // songPath -> Set(playlistName)
 
+    // Drag-to-select (All Songs only)
+    let isDragSelecting = false;
+    let dragTouched = new Set();
+    let suppressNextRowClick = false;
+
     // Drag State
     let draggedItemIndex = -1;
 
@@ -86,6 +91,81 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             renderMainView();
         };
+    }
+
+    if (songsList) {
+        songsList.addEventListener('pointerdown', (e) => {
+            if (currentMode !== 'all') return;
+            if (e.button !== 0) return;
+
+            const item = e.target.closest('.playlist-item');
+            if (!item || !songsList.contains(item)) return;
+
+            const track = item.dataset.track;
+            if (!track) return;
+
+            isDragSelecting = true;
+            dragTouched = new Set();
+            suppressNextRowClick = true;
+
+            // Apply to initial item.
+            applyDragSelectToItem(item);
+
+            try {
+                item.setPointerCapture(e.pointerId);
+            } catch (_) {
+                // ignore
+            }
+
+            e.preventDefault();
+        });
+
+        songsList.addEventListener('pointermove', (e) => {
+            if (!isDragSelecting) return;
+            if (currentMode !== 'all') return;
+
+            const el = document.elementFromPoint(e.clientX, e.clientY);
+            const item = el ? el.closest('.playlist-item') : null;
+            if (!item || !songsList.contains(item)) return;
+            applyDragSelectToItem(item);
+        });
+
+        const stopDragSelect = () => {
+            if (!isDragSelecting) return;
+            isDragSelecting = false;
+            dragTouched = new Set();
+            updateSelectionActions();
+            updateSelectAllLabel();
+
+            // A click event will fire after pointerup; avoid double-toggling.
+            window.setTimeout(() => {
+                suppressNextRowClick = false;
+            }, 0);
+        };
+
+        songsList.addEventListener('pointerup', stopDragSelect);
+        songsList.addEventListener('pointercancel', stopDragSelect);
+        songsList.addEventListener('pointerleave', (e) => {
+            if (!isDragSelecting) return;
+            // Don't force stop on leave (helps when pointer goes over badges etc.), but if no buttons pressed, stop.
+            if (e.buttons === 0) stopDragSelect();
+        });
+    }
+
+    function applyDragSelectToItem(item) {
+        const track = item.dataset.track;
+        if (!track) return;
+        if (dragTouched.has(track)) return;
+        dragTouched.add(track);
+
+        // Toggle per-item so a single drag can both select and deselect.
+        if (selectedSongs.has(track)) {
+            selectedSongs.delete(track);
+            item.classList.remove('selected');
+        } else {
+            selectedSongs.add(track);
+            item.classList.add('selected');
+        }
     }
 
     if (shuffleBtn) {
@@ -261,6 +341,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const div = document.createElement('div');
             div.className = 'playlist-item';
             div.draggable = (currentMode === 'playlist');
+            div.dataset.track = track;
+            div.classList.toggle('selected', selectedSongs.has(track));
 
             // Drag Handlers
             div.ondragstart = (e) => handleDragStart(e, index);
@@ -270,21 +352,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (index === currentTrackIndex && ((currentMode === 'all' && !currentPlaylistName) || (currentMode === 'playlist'))) {
                 div.classList.add('playing');
             }
-
-            // Checkbox
-            const checkboxWrapper = document.createElement('div');
-            checkboxWrapper.className = 'checkbox-wrapper';
-            const checkbox = document.createElement('input');
-            checkbox.type = 'checkbox';
-            checkbox.className = 'track-checkbox';
-            checkbox.checked = selectedSongs.has(track);
-            checkbox.onclick = (e) => {
-                e.stopPropagation();
-                toggleSelection(track);
-                updateSelectionActions();
-                updateSelectAllLabel();
-            };
-            checkboxWrapper.appendChild(checkbox);
 
             const rowMain = document.createElement('div');
             rowMain.className = 'row-main';
@@ -301,7 +368,6 @@ document.addEventListener('DOMContentLoaded', () => {
             nameSpan.className = 'track-name';
             nameSpan.textContent = track;
 
-            rowMain.appendChild(checkboxWrapper);
             rowMain.appendChild(nameSpan);
             div.appendChild(rowMain);
 
@@ -335,11 +401,11 @@ document.addEventListener('DOMContentLoaded', () => {
             div.appendChild(rowMeta);
 
             div.onclick = (e) => {
-                const isCheckbox = (e.target === checkbox);
-                const isInsideCheckboxWrapper = checkboxWrapper.contains(e.target);
                 const isDragHandle = e.target && e.target.classList && e.target.classList.contains('drag-handle');
 
-                if (isCheckbox || isInsideCheckboxWrapper || isDragHandle) return;
+                if (isDragHandle) return;
+                if (isDragSelecting) return;
+                if (suppressNextRowClick) return;
                 toggleSelection(track);
                 renderMainView();
             };
