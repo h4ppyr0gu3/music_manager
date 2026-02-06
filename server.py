@@ -3,10 +3,11 @@ import os
 import argparse
 import xml.etree.ElementTree as ET
 from urllib.parse import unquote
+import re
 
 # Parse arguments first
 parser = argparse.ArgumentParser(description='Music Manager Server')
-parser.add_argument('--dir', type=str, default=os.path.dirname(os.path.abspath(__file__)),
+parser.add_argument('--dir', type=str, default=os.path.join(os.path.expanduser('~'), 'Music'),
                     help='Directory to serve music from')
 args = parser.parse_args()
 
@@ -37,29 +38,165 @@ def list_files():
     files.sort()
     return jsonify(files)
 
+@app.route('/api/files/delete', methods=['POST'])
+def delete_files():
+    data = request.json or {}
+    tracks = data.get('tracks', [])
+    if not isinstance(tracks, list):
+        return jsonify({'error': 'tracks must be a list'}), 400
+
+    base_real = os.path.realpath(MUSIC_DIR)
+    deleted = []
+    failed = []
+
+    for t in tracks:
+        if not isinstance(t, str):
+            failed.append({'track': t, 'error': 'invalid track'})
+            continue
+        rel = t.strip().lstrip('/')
+        if rel.startswith('./'):
+            rel = rel[2:]
+        if not rel:
+            failed.append({'track': t, 'error': 'empty path'})
+            continue
+
+        target = os.path.realpath(os.path.join(MUSIC_DIR, rel))
+        if not (target == base_real or target.startswith(base_real + os.sep)):
+            failed.append({'track': t, 'error': 'path outside music directory'})
+            continue
+
+        if not os.path.exists(target):
+            failed.append({'track': t, 'error': 'not found'})
+            continue
+        if not os.path.isfile(target):
+            failed.append({'track': t, 'error': 'not a file'})
+            continue
+
+        try:
+            os.remove(target)
+            deleted.append(t)
+        except Exception as e:
+            failed.append({'track': t, 'error': str(e)})
+
+    return jsonify({'deleted': deleted, 'failed': failed})
+
 # --- Playlist Management ---
 
+_PLAYLIST_RE = re.compile(r"^(?P<name>.+)\.(?P<device>laptop|phone)\.(?P<rev>\d+)\.xspf$")
+
 def get_playlist_path(name, device_suffix='laptop'):
-    # e.g. "MyJam.laptop.xspf"
+    # Legacy path (kept for backwards compatibility)
     filename = f"{name}.{device_suffix}.xspf"
     return os.path.join(MUSIC_DIR, filename)
 
+def get_versioned_playlist_path(name, device_suffix, rev):
+    filename = f"{name}.{device_suffix}.{int(rev):04d}.xspf"
+    return os.path.join(MUSIC_DIR, filename)
+
+def _list_playlist_files():
+    if not os.path.exists(MUSIC_DIR):
+        return []
+    try:
+        return os.listdir(MUSIC_DIR)
+    except Exception:
+        return []
+
+def resolve_latest_playlist(name, device_suffix='laptop'):
+    latest_rev = None
+    latest_path = None
+
+    # 1) Prefer versioned files
+    for f in _list_playlist_files():
+        m = _PLAYLIST_RE.match(f)
+        if not m:
+            continue
+        if m.group('device') != device_suffix:
+            continue
+        if m.group('name') != name:
+            continue
+        rev = int(m.group('rev'))
+        if latest_rev is None or rev > latest_rev:
+            latest_rev = rev
+            latest_path = os.path.join(MUSIC_DIR, f)
+
+    if latest_path is not None:
+        return latest_path, latest_rev
+
+    # 2) Fall back to legacy filename
+    legacy_path = get_playlist_path(name, device_suffix)
+    if os.path.exists(legacy_path):
+        return legacy_path, None
+    return None, None
+
+def _location_to_local_path(location_text):
+    if location_text is None:
+        return None
+    p = str(location_text).strip()
+    if not p:
+        return None
+
+    # Stored paths are expected to be relative to MUSIC_DIR (laptop playlists)
+    # but support absolute paths defensively.
+    if p.startswith('./'):
+        p = p[2:]
+    if os.path.isabs(p):
+        return p
+    return os.path.join(MUSIC_DIR, p)
+
+def prune_missing_tracks(tracks):
+    kept = []
+    removed = []
+    for t in tracks:
+        local_path = _location_to_local_path(t)
+        if local_path and os.path.exists(local_path):
+            kept.append(t)
+        else:
+            removed.append(t)
+    return kept, removed
+
+def write_new_playlist_revision(name, device_suffix, tracks):
+    current_path, current_rev = resolve_latest_playlist(name, device_suffix)
+    next_rev = 0 if current_rev is None else (int(current_rev) + 1)
+    new_path = get_versioned_playlist_path(name, device_suffix, next_rev)
+    create_xspf(new_path, tracks)
+
+    # Delete the previous revision (or legacy file) so Syncthing will propagate removal.
+    if current_path and os.path.exists(current_path) and os.path.abspath(current_path) != os.path.abspath(new_path):
+        try:
+            os.remove(current_path)
+        except Exception:
+            pass
+
+    return new_path, next_rev
+
 @app.route('/api/playlists', methods=['GET'])
 def list_playlists():
-    playlists = []
-    # Scan for *.laptop.xspf files as the "source of truth"
-    if os.path.exists(MUSIC_DIR):
-        for f in os.listdir(MUSIC_DIR):
-            if f.endswith('.laptop.xspf'):
-                name = f.replace('.laptop.xspf', '')
-                playlists.append(name)
+    latest_by_name = {}
+    legacy_names = set()
+
+    for f in _list_playlist_files():
+        m = _PLAYLIST_RE.match(f)
+        if m and m.group('device') == 'laptop':
+            name = m.group('name')
+            rev = int(m.group('rev'))
+            prev = latest_by_name.get(name)
+            if prev is None or rev > prev:
+                latest_by_name[name] = rev
+            continue
+
+        if f.endswith('.laptop.xspf'):
+            legacy_names.add(f.replace('.laptop.xspf', ''))
+
+    # If a name has versioned revisions, ignore legacy for that name.
+    names = set(latest_by_name.keys()) | (legacy_names - set(latest_by_name.keys()))
+    playlists = sorted(names)
     return jsonify(playlists)
 
 @app.route('/api/playlists/<name>', methods=['GET'])
 def get_playlist(name):
     # Always load from the "laptop" version for editing
-    path = get_playlist_path(name, 'laptop')
-    if not os.path.exists(path):
+    path, _rev = resolve_latest_playlist(name, 'laptop')
+    if not path or not os.path.exists(path):
         return jsonify([])
     
     try:
@@ -71,7 +208,11 @@ def get_playlist(name):
             location = track.find('xspf:location', ns)
             if location is not None:
                 tracks.append(location.text)
-        return jsonify(tracks)
+        kept, removed = prune_missing_tracks(tracks)
+        if removed:
+            # Persist cleanup by writing a new revision and deleting the previous one.
+            write_new_playlist_revision(name, 'laptop', kept)
+        return jsonify(kept)
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
@@ -82,8 +223,7 @@ def save_playlist(name):
     phone_base = data.get('phone_base') # Optional: path prefix for phone
     
     # 1. Save Laptop Version (Normal Relative Paths)
-    laptop_path = get_playlist_path(name, 'laptop')
-    create_xspf(laptop_path, tracks)
+    write_new_playlist_revision(name, 'laptop', tracks)
     
     # 2. If phone base provided, save Phone Version
     if phone_base:
@@ -98,8 +238,7 @@ def save_playlist(name):
             phone_full_path = f"{phone_base.rstrip('/')}/{clean_rel}"
             phone_tracks.append(phone_full_path)
             
-        phone_path = get_playlist_path(name, 'phone')
-        create_xspf(phone_path, phone_tracks)
+        write_new_playlist_revision(name, 'phone', phone_tracks)
         
     return jsonify({'status': 'success'})
 

@@ -13,6 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const searchInput = document.getElementById('search-input');
     const selectAllBtn = document.getElementById('select-all-btn');
     const shuffleBtn = document.getElementById('shuffle-btn');
+    const deleteBtn = document.getElementById('delete-btn');
     const removeBtn = document.getElementById('remove-btn');
 
     // Modal
@@ -34,6 +35,48 @@ document.addEventListener('DOMContentLoaded', () => {
     const saveBtn = document.getElementById('modal-save');
     const cancelBtn = document.getElementById('modal-cancel');
 
+    // --- Notifications ---
+    const toastContainer = document.createElement('div');
+    toastContainer.id = 'toast-container';
+    document.body.appendChild(toastContainer);
+
+    function showToast(message, options) {
+        const opts = options || {};
+        const timeoutMs = typeof opts.timeoutMs === 'number' ? opts.timeoutMs : 2500;
+        const type = opts.type || 'info';
+
+        const el = document.createElement('div');
+        el.className = `toast toast-${type}`;
+
+        const msg = document.createElement('div');
+        msg.className = 'toast-message';
+        msg.textContent = message;
+
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'toast-close';
+        close.textContent = '×';
+
+        let removed = false;
+        const remove = () => {
+            if (removed) return;
+            removed = true;
+            el.classList.add('toast-hide');
+            window.setTimeout(() => {
+                if (el.parentNode) el.parentNode.removeChild(el);
+            }, 180);
+        };
+
+        close.onclick = remove;
+        el.appendChild(msg);
+        el.appendChild(close);
+        toastContainer.appendChild(el);
+
+        if (timeoutMs > 0) {
+            window.setTimeout(remove, timeoutMs);
+        }
+    }
+
     // --- State ---
     let currentMode = 'all'; // 'all' or 'playlist'
     let currentPlaylistName = '';
@@ -42,6 +85,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let currentBaseSongs = []; // unfiltered base list for current view
     let selectedSongs = new Set(); // paths of checked songs
     let currentTrackIndex = -1;
+
+    let currentMusicDir = '';
 
     let playlistSongIndex = new Map(); // songPath -> Set(playlistName)
 
@@ -53,10 +98,23 @@ document.addEventListener('DOMContentLoaded', () => {
     // Drag State
     let draggedItemIndex = -1;
 
+    let deleteConfirmUntilMs = 0;
+
     // --- Init ---
     loadConfig();
     loadAllFiles();
     loadPlaylistsList();
+
+    if (deleteBtn && currentMode === 'all') {
+        deleteBtn.style.display = 'inline-flex';
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        if (!modalOverlay || modalOverlay.style.display !== 'flex') return;
+        e.preventDefault();
+        closeModal();
+    });
 
     if (searchInput) {
         searchInput.addEventListener('input', () => applyFilter());
@@ -72,11 +130,21 @@ document.addEventListener('DOMContentLoaded', () => {
             if (e.key === 'Enter') {
                 e.preventDefault();
                 if (selectedSongs.size === 0) {
-                    alert('Please select at least one song to add to a playlist.');
+                    showToast('Please select at least one song to add to a playlist.', { type: 'warning', timeoutMs: 3000 });
                     return;
                 }
                 openModal({ type: 'add' });
             }
+        });
+    }
+
+    if (configInput) {
+        configInput.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter') return;
+            if (modalMode !== 'config') return;
+            if (!modalOverlay || modalOverlay.style.display !== 'flex') return;
+            e.preventDefault();
+            if (saveBtn) saveBtn.click();
         });
     }
 
@@ -90,6 +158,53 @@ document.addEventListener('DOMContentLoaded', () => {
                 currentViewSongs.forEach(t => selectedSongs.add(t));
             }
             renderMainView();
+        };
+    }
+
+    if (deleteBtn) {
+        deleteBtn.onclick = async () => {
+            if (currentMode !== 'all') return;
+            const count = selectedSongs.size;
+            if (count === 0) return;
+
+            const now = Date.now();
+            if (now > deleteConfirmUntilMs) {
+                deleteConfirmUntilMs = now + 5000;
+                showToast(`Delete ${count} song${count === 1 ? '' : 's'}? Click Delete again to confirm.`, { type: 'warning', timeoutMs: 4500 });
+                return;
+            }
+
+            deleteConfirmUntilMs = 0;
+            const tracks = Array.from(selectedSongs);
+            try {
+                const res = await fetch('/api/files/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ tracks })
+                });
+                const data = await res.json();
+                if (!res.ok || (data && data.error)) {
+                    showToast('Error: ' + ((data && data.error) ? data.error : res.statusText), { type: 'error', timeoutMs: 4000 });
+                    return;
+                }
+
+                const deletedCount = (data && Array.isArray(data.deleted)) ? data.deleted.length : 0;
+                const failedCount = (data && Array.isArray(data.failed)) ? data.failed.length : 0;
+                if (deletedCount > 0) {
+                    showToast(`Deleted ${deletedCount} song${deletedCount === 1 ? '' : 's'}.`, { type: 'info', timeoutMs: 2500 });
+                }
+                if (failedCount > 0) {
+                    showToast(`${failedCount} file${failedCount === 1 ? '' : 's'} could not be deleted.`, { type: 'warning', timeoutMs: 4000 });
+                }
+
+                selectedSongs.clear();
+                await loadAllFiles();
+                currentBaseSongs = allSongs;
+                applyFilter();
+                buildPlaylistSongIndex();
+            } catch (e) {
+                showToast('Error: ' + String(e), { type: 'error', timeoutMs: 4000 });
+            }
         };
     }
 
@@ -200,13 +315,14 @@ document.addEventListener('DOMContentLoaded', () => {
         fetch('/api/config')
             .then(res => res.json())
             .then(data => {
+                currentMusicDir = (data && data.music_dir) ? String(data.music_dir) : '';
                 console.log('Serving from:', data.music_dir);
             });
     }
 
     // --- Data Loading ---
     function loadAllFiles() {
-        fetch('/api/files')
+        return fetch('/api/files')
             .then(res => res.json())
             .then(files => {
                 allSongs = files;
@@ -214,6 +330,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     currentBaseSongs = allSongs;
                     applyFilter();
                 }
+                return files;
             });
     }
 
@@ -282,6 +399,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (viewTitle) viewTitle.textContent = name;
         if (shuffleBtn) shuffleBtn.style.display = 'inline-flex';
+        if (deleteBtn) deleteBtn.style.display = 'none';
         if (removeBtn) removeBtn.style.display = 'inline-flex';
         if (selectAllBtn) selectAllBtn.style.display = 'inline-flex';
 
@@ -306,6 +424,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (viewTitle) viewTitle.textContent = 'All Songs';
         if (shuffleBtn) shuffleBtn.style.display = 'none';
         if (removeBtn) removeBtn.style.display = 'none';
+        if (deleteBtn) deleteBtn.style.display = 'inline-flex';
         if (selectAllBtn) selectAllBtn.style.display = 'inline-flex';
 
         loadAllFiles();
@@ -461,14 +580,25 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function updateSelectionActions() {
-        if (!removeBtn) return;
-        if (currentMode !== 'playlist' || !currentPlaylistName) {
-            removeBtn.disabled = true;
-            removeBtn.style.opacity = '0.6';
-            return;
+        if (removeBtn) {
+            if (currentMode !== 'playlist' || !currentPlaylistName) {
+                removeBtn.disabled = true;
+                removeBtn.style.opacity = '0.6';
+            } else {
+                removeBtn.disabled = selectedSongs.size === 0;
+                removeBtn.style.opacity = selectedSongs.size === 0 ? '0.6' : '1';
+            }
         }
-        removeBtn.disabled = selectedSongs.size === 0;
-        removeBtn.style.opacity = selectedSongs.size === 0 ? '0.6' : '1';
+
+        if (deleteBtn) {
+            if (currentMode !== 'all') {
+                deleteBtn.disabled = true;
+                deleteBtn.style.opacity = '0.6';
+            } else {
+                deleteBtn.disabled = selectedSongs.size === 0;
+                deleteBtn.style.opacity = selectedSongs.size === 0 ? '0.6' : '1';
+            }
+        }
     }
 
     function updateSelectAllLabel() {
@@ -491,7 +621,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- Modal Logic ---
     createBtn.onclick = () => {
         if (selectedSongs.size === 0) {
-            alert('Please select at least one song to add to a playlist.');
+            showToast('Please select at least one song to add to a playlist.', { type: 'warning', timeoutMs: 3000 });
             return;
         }
         openModal({ type: 'add' });
@@ -537,6 +667,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (modalMode === 'config') {
             modalTitle.textContent = 'Settings';
             configGroup.style.display = 'block';
+            if (configInput) configInput.value = currentMusicDir || '';
         }
     }
 
@@ -630,9 +761,8 @@ document.addEventListener('DOMContentLoaded', () => {
             })
                 .then(res => res.json())
                 .then(data => {
-                    if (data.error) alert('Error: ' + data.error);
+                    if (data.error) showToast('Error: ' + data.error, { type: 'error', timeoutMs: 4000 });
                     else {
-                        alert('Directory updated!');
                         closeModal();
                         currentMode = 'all';
                         currentPlaylistName = '';
