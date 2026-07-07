@@ -12,6 +12,8 @@ parser.add_argument('--dir', type=str, default=os.path.join(os.path.expanduser('
 args = parser.parse_args()
 
 MUSIC_DIR = os.path.abspath(args.dir)
+DEFAULT_LAPTOP_MUSIC_DIR = os.path.join(os.path.expanduser('~'), 'Music')
+DEFAULT_PHONE_BASE = '/storage/emulated/0/Music'
 
 app = Flask(__name__, static_url_path='/static', static_folder='static')
 
@@ -154,6 +156,12 @@ def prune_missing_tracks(tracks):
             removed.append(t)
     return kept, removed
 
+def resolve_phone_base(phone_base):
+    if phone_base is None:
+        return DEFAULT_PHONE_BASE
+    value = str(phone_base).strip()
+    return value if value else DEFAULT_PHONE_BASE
+
 def write_new_playlist_revision(name, device_suffix, tracks):
     current_path, current_rev = resolve_latest_playlist(name, device_suffix)
     next_rev = 0 if current_rev is None else (int(current_rev) + 1)
@@ -220,25 +228,21 @@ def get_playlist(name):
 def save_playlist(name):
     data = request.json
     tracks = data.get('tracks', [])
-    phone_base = data.get('phone_base') # Optional: path prefix for phone
-    
+    phone_base = resolve_phone_base(data.get('phone_base'))
+
     # 1. Save Laptop Version (Normal Relative Paths)
     write_new_playlist_revision(name, 'laptop', tracks)
-    
-    # 2. If phone base provided, save Phone Version
-    if phone_base:
-        phone_tracks = []
-        for t in tracks:
-            # We assume 'tracks' are relative paths from MUSIC_DIR.
-            # We strictly append them to phone_base.
-            # Remove leading ./ or / if present to be safe joining
-            clean_rel = t.lstrip('./').lstrip('/')
-            # E.g. /storage/emulated/0/Music/ + Rock/Song.mp3
-            # We use forward slashes for Android/XSPF usually
-            phone_full_path = f"{phone_base.rstrip('/')}/{clean_rel}"
-            phone_tracks.append(phone_full_path)
-            
-        write_new_playlist_revision(name, 'phone', phone_tracks)
+
+    # 2. Save Phone Version (absolute paths under phone_base)
+    phone_tracks = []
+    for t in tracks:
+        # We assume 'tracks' are relative paths from MUSIC_DIR.
+        # Remove leading ./ or / if present to be safe joining
+        clean_rel = t.lstrip('./').lstrip('/')
+        phone_full_path = f"{phone_base.rstrip('/')}/{clean_rel}"
+        phone_tracks.append(phone_full_path)
+
+    write_new_playlist_revision(name, 'phone', phone_tracks)
         
     return jsonify({'status': 'success'})
 
@@ -249,7 +253,8 @@ def create_xspf(filepath, tracks):
         track = ET.SubElement(trackList, 'track')
         location = ET.SubElement(track, 'location')
         location.text = track_path
-    
+
+    ET.indent(root, space='  ')
     tree = ET.ElementTree(root)
     tree.write(filepath, encoding='UTF-8', xml_declaration=True)
 
@@ -258,7 +263,9 @@ def create_xspf(filepath, tracks):
 @app.route('/api/config', methods=['GET'])
 def get_config():
     return jsonify({
-        'music_dir': MUSIC_DIR
+        'music_dir': MUSIC_DIR,
+        'default_laptop_music_dir': DEFAULT_LAPTOP_MUSIC_DIR,
+        'default_phone_base': DEFAULT_PHONE_BASE,
     })
 
 @app.route('/api/config/directory', methods=['POST'])

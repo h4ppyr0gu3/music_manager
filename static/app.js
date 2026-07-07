@@ -87,6 +87,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let currentTrackIndex = -1;
 
     let currentMusicDir = '';
+    let defaultPhoneBase = '/storage/emulated/0/Music';
 
     let playlistSongIndex = new Map(); // songPath -> Set(playlistName)
 
@@ -316,6 +317,9 @@ document.addEventListener('DOMContentLoaded', () => {
             .then(res => res.json())
             .then(data => {
                 currentMusicDir = (data && data.music_dir) ? String(data.music_dir) : '';
+                if (data && data.default_phone_base) {
+                    defaultPhoneBase = String(data.default_phone_base);
+                }
                 console.log('Serving from:', data.music_dir);
             });
     }
@@ -397,7 +401,6 @@ document.addEventListener('DOMContentLoaded', () => {
         // Show export button when in playlist mode
         exportBtn.style.display = 'inline-block';
 
-        if (viewTitle) viewTitle.textContent = name;
         if (shuffleBtn) shuffleBtn.style.display = 'inline-flex';
         if (deleteBtn) deleteBtn.style.display = 'none';
         if (removeBtn) removeBtn.style.display = 'inline-flex';
@@ -421,7 +424,6 @@ document.addEventListener('DOMContentLoaded', () => {
         Array.from(sidebarPlaylists.children).forEach(c => c.classList.remove('active'));
         exportBtn.style.display = 'none';
 
-        if (viewTitle) viewTitle.textContent = 'All Songs';
         if (shuffleBtn) shuffleBtn.style.display = 'none';
         if (removeBtn) removeBtn.style.display = 'none';
         if (deleteBtn) deleteBtn.style.display = 'inline-flex';
@@ -435,6 +437,23 @@ document.addEventListener('DOMContentLoaded', () => {
         updateSelectAllLabel();
     };
 
+    function updateViewTitle() {
+        if (!viewTitle) return;
+        if (currentMode === 'playlist' && currentPlaylistName) {
+            const total = currentBaseSongs.length;
+            const visible = currentViewSongs.length;
+            const q = (searchInput ? searchInput.value : '').trim();
+            const countLabel = total === 1 ? 'song' : 'songs';
+            if (q && visible !== total) {
+                viewTitle.textContent = `${currentPlaylistName} · ${visible} of ${total} ${countLabel}`;
+            } else {
+                viewTitle.textContent = `${currentPlaylistName} · ${total} ${countLabel}`;
+            }
+        } else {
+            viewTitle.textContent = 'All Songs';
+        }
+    }
+
     function applyFilter() {
         const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
         if (!q) {
@@ -442,6 +461,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             currentViewSongs = currentBaseSongs.filter(s => s.toLowerCase().includes(q));
         }
+        updateViewTitle();
         renderMainView();
     }
 
@@ -664,6 +684,7 @@ document.addEventListener('DOMContentLoaded', () => {
             nameGroup.style.display = 'block';
             phoneGroup.style.display = 'block';
             nameInput.value = options.name;
+            phoneInput.value = defaultPhoneBase;
         } else if (modalMode === 'config') {
             modalTitle.textContent = 'Settings';
             configGroup.style.display = 'block';

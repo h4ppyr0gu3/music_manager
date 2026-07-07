@@ -96,15 +96,15 @@
 
             <!-- Config Mode Input -->
             <div class="form-group" id="config-group" style="display:none;">
-                <label>Music Directory Path</label>
+                <label>Music Directory Path (Laptop)</label>
                 <input type="text" id="config-path-input" placeholder="/home/user/Music">
             </div>
 
             <div class="form-group" id="phone-base-group" style="display:none;">
-                <label>Phone Base Path (Optional)</label>
+                <label>Phone Base Path</label>
                 <input type="text" id="phone-base-input" placeholder="/storage/emulated/0/Music">
                 <small style="color:#888; display:block; margin-top:5px;">
-                    If set, creates a copy with path substitution for Android/Device.
+                    Defaults to /storage/emulated/0/Music. Override if your phone uses a different path.
                 </small>
             </div>
             <div class="modal-actions">
