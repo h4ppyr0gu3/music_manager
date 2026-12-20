@@ -1,120 +1,448 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="en" class="h-full">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Music Manager</title>
-    <link rel="stylesheet" href="/static/style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style type="text/tailwindcss">
+        /* Palette: Spotify-style near-black chrome, accents from the Tender colour scheme. */
+        @theme {
+            --color-ink: #121110;
+            --color-ink-raised: #1a1918;
+            --color-ink-panel: #252321;
+            --color-ink-hover: #2e2c2a;
+            --color-ink-border: #3a3735;
+            --color-chrome-edge: #57534f;
+            --color-mist: #eeeeee;
+            --color-mist-soft: #b5aea4;
+            --color-mist-mute: #7d776f;
+            --color-signal: #c9d05c;
+            --color-signal-deep: #8f9636;
+            --color-signal-danger: #f43753;
+            --color-signal-warn: #ffc24b;
+            --color-signal-cool: #73cef4;
+            --color-tender-tan: #d3b987;
+            --color-tender-aqua: #8ec07c;
+            --color-tender-sky: #b3deef;
+            --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+            --shadow-bar: 0 -8px 24px rgba(0, 0, 0, 0.45);
+            --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.55);
+        }
+        @keyframes eq {
+            0%, 100% { transform: scaleY(0.3); }
+            50% { transform: scaleY(1); }
+        }
+        @keyframes rise {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @layer base {
+            ::selection { background: color-mix(in srgb, var(--color-signal) 35%, transparent); color: #fff; }
+            :focus-visible { outline: 2px solid var(--color-signal); outline-offset: 2px; }
+            html { color-scheme: dark; }
+            body { font-feature-settings: "tnum" 1; }
+            *::-webkit-scrollbar { width: 12px; height: 12px; }
+            *::-webkit-scrollbar-track { background: transparent; }
+            *::-webkit-scrollbar-thumb {
+                background: #4a4643; border-radius: 8px;
+                border: 3px solid transparent; background-clip: padding-box;
+            }
+            *::-webkit-scrollbar-thumb:hover { background: #6b6560; background-clip: padding-box; border: 3px solid transparent; }
+        }
+        @layer components {
+            .btn-primary {
+                @apply inline-flex h-9 items-center gap-1.5 rounded-full bg-signal px-4 text-[13px] font-bold text-ink transition hover:scale-[1.03] hover:brightness-110 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100;
+            }
+            .btn-ghost {
+                @apply inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold text-mist shadow-[inset_0_0_0_1px_#57534f] transition hover:bg-ink-hover hover:shadow-[inset_0_0_0_1px_#7d776f] disabled:cursor-not-allowed disabled:opacity-40;
+            }
+            .btn-danger {
+                @apply inline-flex h-9 items-center gap-1.5 rounded-full bg-signal-danger/10 px-4 text-[13px] font-semibold text-signal-danger shadow-[inset_0_0_0_1px_rgba(244,55,83,0.35)] transition hover:bg-signal-danger/20 disabled:cursor-not-allowed disabled:opacity-40;
+            }
+            .btn-icon {
+                @apply inline-flex items-center justify-center rounded-full p-2 text-mist-soft transition hover:bg-ink-hover hover:text-mist disabled:opacity-35 disabled:hover:bg-transparent;
+            }
+            .btn-icon[aria-pressed="true"] { @apply text-signal; }
+            .field {
+                @apply h-10 w-full rounded-md bg-ink px-3.5 text-sm text-mist shadow-[inset_0_0_0_1px_#3a3735] outline-none placeholder:text-mist-mute focus:shadow-[inset_0_0_0_1px_#c9d05c];
+            }
+            .nav-item {
+                @apply flex w-full items-center gap-3.5 rounded-md px-3 py-2 text-left text-sm font-bold text-mist-soft transition hover:text-mist;
+            }
+            .nav-item[data-active="true"] { @apply bg-ink-hover text-mist; }
+            .nav-item[data-active="true"] svg { @apply text-signal; }
+            .menu-item {
+                @apply flex w-full items-center gap-3 rounded-sm px-3 py-2 text-left text-sm text-mist hover:bg-ink-hover disabled:opacity-40;
+            }
+            .menu-item[aria-checked="true"] { @apply text-signal; }
+            .chip {
+                @apply inline-flex h-8 items-center rounded-full bg-ink-panel px-3 text-[13px] font-semibold text-mist transition hover:bg-ink-hover;
+            }
+            .chip[aria-pressed="true"] { @apply bg-mist text-ink; }
+
+            /* Track table: columns appear as the centre pane (not the window) gets wider. */
+            .track-grid {
+                display: grid;
+                align-items: center;
+                column-gap: 1rem;
+                grid-template-columns: 2rem minmax(0, 1fr) 3.25rem 2rem;
+            }
+            .col-album, .col-genre, .col-year, .col-loud, .col-lists { display: none; }
+            @container tracks (min-width: 38rem) {
+                .track-grid { grid-template-columns: 2rem minmax(0, 1.5fr) minmax(0, 1fr) 3.25rem 2rem; }
+                .col-album { display: block; }
+            }
+            @container tracks (min-width: 52rem) {
+                .track-grid { grid-template-columns: 2rem minmax(0, 1.5fr) minmax(0, 1fr) 3rem 6.5rem 3.25rem 2rem; }
+                .col-year, .col-loud { display: block; }
+            }
+            @container tracks (min-width: 66rem) {
+                .track-grid { grid-template-columns: 2rem minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.6fr) 3rem 6.5rem 3.25rem 2rem; }
+                .col-genre { display: block; }
+            }
+            @container tracks (min-width: 80rem) {
+                .track-grid { grid-template-columns: 2rem minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.6fr) minmax(0, 0.8fr) 3rem 6.5rem 3.25rem 2rem; }
+                .col-lists { display: flex; }
+            }
+
+            .track-row { content-visibility: auto; contain-intrinsic-size: auto 56px; }
+            .track-row .idx-play { display: none; }
+            .track-row:hover .idx-num, .track-row:hover .idx-eq { display: none; }
+            .track-row:hover .idx-play { display: inline-flex; }
+            .track-row.selected { @apply bg-ink-hover; }
+            .track-row.selected:hover { @apply bg-[#383532]; }
+            .track-row.playing .track-title, .track-row.playing .idx-num { @apply text-signal; }
+            .track-row .idx-eq { display: none; }
+            .track-row.playing.audible .idx-num { display: none; }
+            .track-row.playing.audible .idx-eq { display: inline-flex; }
+            .track-row.drop-before { box-shadow: inset 0 2px 0 var(--color-signal); }
+            .track-row.drop-after { box-shadow: inset 0 -2px 0 var(--color-signal); }
+            .eq-bar { @apply w-[3px] rounded-[1px] bg-signal; transform-origin: bottom; animation: eq 0.9s ease-in-out infinite; }
+            .eq-bar:nth-child(2) { animation-delay: -0.3s; }
+            .eq-bar:nth-child(3) { animation-delay: -0.6s; }
+            .card { @apply flex flex-col gap-3 rounded-lg p-3 text-left transition hover:bg-ink-hover; }
+            .card:hover .card-play { opacity: 1; transform: translateY(0); }
+            .card-play { opacity: 0; transform: translateY(8px); transition: opacity 0.2s, transform 0.2s; }
+            .rise { animation: rise 0.24s cubic-bezier(0.16, 1, 0.3, 1); }
+
+            .range {
+                @apply h-1 w-full cursor-pointer appearance-none rounded-full bg-ink-border disabled:cursor-default disabled:opacity-40;
+                background-image: linear-gradient(var(--color-mist), var(--color-mist));
+                background-size: var(--fill, 0%) 100%;
+                background-repeat: no-repeat;
+            }
+            .range:hover:not(:disabled) { background-image: linear-gradient(var(--color-signal), var(--color-signal)); }
+            .range::-webkit-slider-thumb {
+                -webkit-appearance: none; appearance: none;
+                width: 12px; height: 12px; border-radius: 9999px; background: #fff; opacity: 0;
+            }
+            .range:hover::-webkit-slider-thumb, .range:focus-visible::-webkit-slider-thumb { opacity: 1; }
+            .range::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 9999px; background: #fff; }
+        }
+        @media (max-width: 1100px) {
+            #queue-panel { display: none; }
+            #queue-panel.open {
+                display: flex; position: fixed; right: 0.5rem; top: 0.5rem; bottom: 6rem;
+                z-index: 40; width: min(22rem, calc(100vw - 1rem)); box-shadow: var(--shadow-pop);
+            }
+        }
+        @media (max-width: 760px) {
+            #source-rail { display: none; }
+            #source-rail.open {
+                display: flex; position: fixed; left: 0.5rem; top: 0.5rem; bottom: 6rem;
+                z-index: 40; width: min(18rem, calc(100vw - 1rem)); box-shadow: var(--shadow-pop);
+            }
+        }
+        #nav-scrim { display: none; }
+        #nav-scrim.open { display: block; position: fixed; inset: 0; z-index: 35; background: rgba(0, 0, 0, 0.55); }
+        @media (hover: hover) and (pointer: fine) {
+            .track-more { opacity: 0; }
+            .track-row:hover .track-more, .track-more:focus-visible { opacity: 1; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .eq-bar, .rise { animation: none; }
+        }
+    </style>
 </head>
+<body class="h-full bg-ink font-sans text-mist antialiased overflow-hidden">
+    <div id="app" class="flex h-full flex-col">
+        <div id="nav-scrim" aria-hidden="true"></div>
+        <div class="flex min-h-0 flex-1 gap-2 p-2 pb-0">
 
-<body>
-    <div class="app-container">
-        <header>
-            <h1>Music Manager</h1>
-            <div class="header-actions">
-                <button id="settings-btn" class="btn-icon" title="Settings / Change Directory">
-                    <span class="material-icons">settings</span>
-                </button>
-                <button id="create-playlist-btn" class="btn-icon" title="Add to Playlist">
-                    <span class="material-icons">playlist_add</span>
-                </button>
-            </div>
-        </header>
-
-        <div class="main-layout">
-            <aside>
-                <h3>Library</h3>
-                <div class="sidebar-item active" id="nav-all-songs">
-                    <span class="material-icons">library_music</span> All Songs
+            <!-- Left: library sources -->
+            <aside id="source-rail" class="flex w-64 shrink-0 flex-col gap-2" aria-label="Library">
+                <div class="rounded-lg bg-ink-raised px-2 pb-2 pt-3">
+                    <div class="mb-2 flex items-center justify-between gap-2 pl-3 pr-1">
+                        <div class="flex items-center gap-2">
+                            <span class="flex h-7 w-7 items-center justify-center rounded-full bg-signal text-ink">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6Z"/></svg>
+                            </span>
+                            <h1 class="text-[15px] font-extrabold tracking-tight">Music Manager</h1>
+                        </div>
+                        <div class="flex items-center">
+                            <button id="settings-btn" type="button" class="btn-icon" title="Settings" aria-label="Settings">
+                                <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.6.24-1.14.55-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.72 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L2.84 14.52a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.43.34.68.22l2.39-.96c.48.39 1.02.7 1.62.94l.36 2.54c.05.24.25.42.49.42h3.8c.24 0 .44-.18.49-.42l.36-2.54c.6-.24 1.14-.55 1.62-.94l2.39.96c.25.12.54.02.68-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z"/></svg>
+                            </button>
+                            <button id="close-sources-btn" type="button" class="btn-icon min-[761px]:hidden" title="Close" aria-label="Close library">
+                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <nav class="flex flex-col gap-0.5" id="main-nav">
+                        <button type="button" class="nav-item" data-view="songs">
+                            <svg class="h-6 w-6 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6Z"/></svg>
+                            Songs
+                        </button>
+                        <button type="button" class="nav-item" data-view="artists">
+                            <svg class="h-6 w-6 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-3.34 0-9 1.67-9 5v2h18v-2c0-3.33-5.66-5-9-5Z"/></svg>
+                            Artists
+                        </button>
+                        <button type="button" class="nav-item" data-view="albums">
+                            <svg class="h-6 w-6 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 14.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Zm0-5.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"/></svg>
+                            Albums
+                        </button>
+                        <button type="button" class="nav-item" data-view="genres">
+                            <svg class="h-6 w-6 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 4h7v7H4V4Zm9 0h7v7h-7V4ZM4 13h7v7H4v-7Zm9 0h7v7h-7v-7Z"/></svg>
+                            Genres
+                        </button>
+                        <button type="button" class="nav-item" data-view="loudness">
+                            <svg class="h-6 w-6 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 10h2v4H3v-4Zm4-3h2v10H7V7Zm4-4h2v18h-2V3Zm4 5h2v8h-2V8Zm4 2h2v4h-2v-4Z"/></svg>
+                            <span class="flex-1">Volume leveling</span>
+                            <span id="nav-loud-badge" class="hidden rounded-full bg-ink px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-mist-soft"></span>
+                        </button>
+                        <button type="button" class="nav-item" data-view="explicit">
+                            <svg class="h-6 w-6 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm4 4v10h6v-2h-4v-2h4v-2h-4V9h4V7H9Z"/></svg>
+                            <span class="flex-1">Explicit check</span>
+                            <span id="nav-explicit-badge" class="hidden rounded-full bg-signal-warn px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-ink"></span>
+                        </button>
+                    </nav>
                 </div>
-                <h3>Playlists</h3>
-                <div id="sidebar-playlists">
-                    <!-- Playlist names injected here -->
+
+                <div class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-ink-raised">
+                    <div class="flex items-center justify-between px-5 pb-2 pt-4">
+                        <h2 class="flex items-center gap-2 text-sm font-bold text-mist-soft">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15 6H3v2h12V6Zm0 4H3v2h12v-2ZM3 16h8v2H3v-2Zm14-6v8.18A2.5 2.5 0 1 0 18.5 20 2.5 2.5 0 0 0 17 18.18V12h3V10h-3Z"/></svg>
+                            Playlists
+                        </h2>
+                        <button id="new-playlist-btn" type="button" class="btn-icon" title="New playlist from selection" aria-label="New playlist">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5Z"/></svg>
+                        </button>
+                    </div>
+                    <div id="sidebar-playlists" class="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pb-3"></div>
                 </div>
             </aside>
 
-            <main id="playlist-container">
-                <div class="toolbar">
-                    <div class="toolbar-left">
-                        <span id="view-title" class="pill">All Songs</span>
-                        <input id="search-input" class="search" type="text" placeholder="Search songs…">
+            <!-- Centre -->
+            <main class="relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg bg-ink-raised" aria-label="Library view">
+                <div id="main-scroll" class="min-h-0 flex-1 overflow-y-auto">
+                    <header id="view-header" class="relative px-6 pb-6 pt-14 transition-[background] duration-500">
+                        <button id="toggle-sources-btn" type="button" class="btn-icon absolute left-3 top-3 min-[761px]:hidden" title="Library" aria-label="Open library">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 6h18v2H3V6Zm0 5h18v2H3v-2Zm0 5h18v2H3v-2Z"/></svg>
+                        </button>
+                        <div class="flex items-end gap-6">
+                            <div id="view-art" class="hidden h-40 w-40 shrink-0 overflow-hidden rounded-md bg-ink-panel shadow-pop sm:flex lg:h-48 lg:w-48"></div>
+                            <div class="min-w-0 flex-1">
+                                <div id="view-kicker" class="text-xs font-bold text-mist">Library</div>
+                                <h2 id="view-title" class="mt-1 truncate pb-1 text-4xl font-extrabold tracking-tight lg:text-6xl">Songs</h2>
+                                <div id="view-subtitle" class="mt-3 text-sm font-medium text-mist-soft">Scanning your library…</div>
+                            </div>
+                        </div>
+                    </header>
+
+                    <div id="view-toolbar" class="sticky top-0 z-20 flex h-[4.5rem] items-center gap-3 bg-ink-raised/90 px-4 backdrop-blur-md sm:px-6">
+                        <button id="play-view-btn" type="button" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-signal text-ink shadow-lg transition hover:scale-105 hover:brightness-110 active:scale-95 disabled:opacity-40" title="Play" aria-label="Play">
+                            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>
+                        </button>
+                        <button id="shuffle-view-btn" type="button" class="btn-icon" title="Shuffle play" aria-label="Shuffle play">
+                            <svg class="h-7 w-7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41ZM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5Zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13Z"/></svg>
+                        </button>
+                        <div id="view-actions" class="flex items-center gap-1"></div>
+                        <div id="sticky-title" class="min-w-0 truncate text-xl font-extrabold opacity-0 transition-opacity"></div>
+                        <div class="ml-auto flex items-center gap-1">
+                            <label class="group relative flex items-center">
+                                <span class="sr-only">Search in this view</span>
+                                <svg class="pointer-events-none absolute left-2.5 h-4 w-4 text-mist-soft" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5Zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14Z"/></svg>
+                                <input id="search-input" type="search" placeholder="Search" autocomplete="off"
+                                    class="h-9 w-32 rounded-md bg-ink-panel/80 pl-9 pr-3 text-sm text-mist outline-none ring-1 ring-transparent transition-[width] placeholder:text-mist-mute focus:w-44 focus:ring-mist-mute sm:w-44 sm:focus:w-64">
+                            </label>
+                            <div class="relative">
+                                <button id="sort-btn" type="button" class="flex h-9 items-center gap-1.5 rounded-md px-3 text-sm font-semibold text-mist-soft transition hover:text-mist" aria-haspopup="menu">
+                                    <span id="sort-label" class="whitespace-nowrap max-sm:sr-only">Custom order</span>
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 18h6v-2H3v2ZM3 6v2h18V6H3Zm0 7h12v-2H3v2Z"/></svg>
+                                </button>
+                            </div>
+                        </div>
                     </div>
-                    <button id="select-all-btn" class="btn" title="Select all visible songs">
-                        <span class="material-icons">select_all</span>
-                        Select all
-                    </button>
-                    <button id="shuffle-btn" class="btn btn-primary" title="Shuffle current playlist" style="display:none;">
-                        <span class="material-icons">shuffle</span>
-                        Shuffle
-                    </button>
-                    <button id="delete-btn" class="btn btn-danger" title="Delete selected songs" style="display:none;">
-                        <span class="material-icons">delete</span>
-                        Delete
-                    </button>
-                    <button id="remove-btn" class="btn btn-danger" title="Remove selected from playlist" style="display:none;">
-                        <span class="material-icons">remove_circle</span>
-                        Remove
-                    </button>
+
+                    <div id="view-body" class="pb-24 [container-name:tracks] [container-type:inline-size]"></div>
                 </div>
-                <div id="songs-list"></div>
+
+                <!-- Floating selection actions -->
+                <div id="selection-bar" class="pointer-events-none absolute inset-x-0 bottom-4 z-30 hidden justify-center px-4">
+                    <div class="rise pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded-full bg-ink-panel py-1.5 pl-4 pr-1.5 shadow-pop ring-1 ring-ink-border">
+                        <span id="selection-count" class="mr-1 text-sm font-bold tabular-nums"></span>
+                        <button id="sel-play" type="button" class="btn-primary">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>Play
+                        </button>
+                        <button id="sel-queue" type="button" class="btn-ghost">Add to queue</button>
+                        <button id="sel-playlist" type="button" class="btn-ghost">Add to playlist</button>
+                        <button id="sel-edit" type="button" class="btn-ghost">Edit details</button>
+                        <button id="sel-remove" type="button" class="btn-danger hidden">Remove</button>
+                        <button id="sel-delete" type="button" class="btn-danger">Delete files</button>
+                        <button id="sel-clear" type="button" class="btn-icon" title="Clear selection" aria-label="Clear selection">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+                        </button>
+                    </div>
+                </div>
             </main>
+
+            <!-- Right: now playing + queue -->
+            <aside id="queue-panel" class="flex w-80 shrink-0 flex-col overflow-hidden rounded-lg bg-ink-raised" aria-label="Now playing and queue">
+                <div class="flex items-center justify-between px-4 pb-2 pt-4">
+                    <h2 class="text-base font-bold">Now playing</h2>
+                    <button id="close-queue-btn" type="button" class="btn-icon" title="Close" aria-label="Close queue">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+                    </button>
+                </div>
+                <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+                    <div id="np-card"></div>
+                    <div class="mt-6 flex items-center justify-between">
+                        <h3 class="text-sm font-bold">Next in queue</h3>
+                        <button id="clear-queue-btn" type="button" class="text-xs font-bold text-mist-soft transition hover:text-mist hover:underline disabled:opacity-40 disabled:no-underline" disabled>Clear queue</button>
+                    </div>
+                    <div id="queue-list" class="-mx-2 mt-2 flex flex-col" role="list"></div>
+                    <h3 class="mt-6 text-sm font-bold">Recently played</h3>
+                    <div id="history-list" class="-mx-2 mt-2 flex flex-col" role="list"></div>
+                </div>
+            </aside>
         </div>
-    </div>
 
-    <div style="position: fixed; right: 16px; bottom: 16px;">
-        <button id="export-btn" class="btn-icon" title="Export to Phone" style="display:none;">
-            <span class="material-icons">save_alt</span>
-        </button>
-    </div>
-
-    <!-- Create/Export/Add Modal -->
-    <div id="modal-overlay" class="modal-overlay">
-        <div class="modal">
-            <h2 id="modal-title">Create Playlist</h2>
-
-            <!-- Create New Section -->
-            <div id="create-section">
-                <div class="form-group" id="name-group">
-                    <label>Create New Playlist</label>
-                    <input type="text" id="playlist-name-input" placeholder="My Awesome Mix">
+        <!-- Player bar -->
+        <footer id="player-bar" class="relative z-20 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 bg-ink px-3 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)] sm:gap-4 sm:px-4" aria-label="Player">
+            <div class="flex min-w-0 items-center gap-3">
+                <div id="now-art" class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded bg-ink-panel text-mist-mute" aria-hidden="true">
+                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6Z"/></svg>
+                </div>
+                <div class="min-w-0">
+                    <div id="now-title" class="truncate text-sm font-semibold">Nothing playing</div>
+                    <button id="now-artist" type="button" class="block max-w-full truncate text-left text-xs text-mist-soft hover:text-mist hover:underline">Double-click a song to listen</button>
                 </div>
             </div>
 
-            <!-- Existing Playlists Section (Add Mode) -->
-            <div id="existing-list-group" style="display:none; margin-bottom: 20px;">
-                <label>Add to Existing:</label>
-                <div id="existing-playlists-container"
-                    style="max-height: 150px; overflow-y: auto; border: 1px solid #444; padding: 10px; border-radius: 4px; background: #1a1a1a;">
-                    <!-- Checkboxes injected here -->
+            <div class="flex flex-col items-center gap-1 max-sm:items-end">
+                <div class="flex items-center gap-2">
+                    <button id="prev-btn" type="button" class="btn-icon max-sm:hidden" title="Previous" aria-label="Previous" disabled>
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6V6Zm3.5 6 8.5 6V6l-8.5 6Z"/></svg>
+                    </button>
+                    <button id="play-pause-btn" type="button" class="flex h-9 w-9 items-center justify-center rounded-full bg-mist text-ink transition hover:scale-105 active:scale-95 disabled:opacity-40" title="Play" aria-label="Play" disabled>
+                        <svg id="icon-play" class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7L8 5Z"/></svg>
+                        <svg id="icon-pause" class="hidden h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6V5Zm8 0h4v14h-4V5Z"/></svg>
+                    </button>
+                    <button id="next-btn" type="button" class="btn-icon" title="Next" aria-label="Next" disabled>
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2V6ZM6 18l8.5-6L6 6v12Z"/></svg>
+                    </button>
+                </div>
+                <div class="flex w-full max-w-2xl items-center gap-2 text-[11px] tabular-nums text-mist-soft max-sm:hidden">
+                    <span id="time-elapsed" class="w-10 text-right">0:00</span>
+                    <input id="seek-bar" type="range" min="0" max="1000" value="0" step="1" class="range" disabled aria-label="Seek">
+                    <span id="time-total" class="w-10">0:00</span>
                 </div>
             </div>
 
-            <!-- Config Mode Input -->
-            <div class="form-group" id="config-group" style="display:none;">
-                <label>Music Directory Path (Laptop)</label>
-                <input type="text" id="config-path-input" placeholder="/home/user/Music">
+            <div class="hidden items-center justify-end gap-1 sm:flex">
+                <button id="leveling-btn" type="button" class="btn-icon relative" aria-pressed="false" title="Volume leveling">
+                    <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 10h2v4H3v-4Zm4-3h2v10H7V7Zm4-4h2v18h-2V3Zm4 5h2v8h-2V8Zm4 2h2v4h-2v-4Z"/></svg>
+                    <span id="leveling-dot" class="absolute bottom-0.5 left-1/2 hidden h-1 w-1 -translate-x-1/2 rounded-full bg-signal"></span>
+                </button>
+                <button id="toggle-queue-btn" type="button" class="btn-icon" aria-pressed="true" title="Now playing view" aria-label="Toggle now playing view">
+                    <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 6h16v2H4V6Zm0 5h16v2H4v-2Zm0 5h10v2H4v-2Z"/></svg>
+                </button>
+                <button id="mute-btn" type="button" class="btn-icon" title="Mute" aria-label="Mute">
+                    <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 10v4h4l5 5V5L7 10H3Zm13.5 2c0-1.77-1-3.29-2.5-4.03v8.05c1.5-.74 2.5-2.26 2.5-4.02ZM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77Z"/></svg>
+                </button>
+                <input id="volume-bar" type="range" min="0" max="100" value="80" class="range w-24" aria-label="Volume">
             </div>
+            <audio id="audio" preload="auto"></audio>
+        </footer>
+    </div>
 
-            <div class="form-group" id="phone-base-group" style="display:none;">
-                <label>Phone Base Path</label>
-                <input type="text" id="phone-base-input" placeholder="/storage/emulated/0/Music">
-                <small style="color:#888; display:block; margin-top:5px;">
-                    Defaults to /storage/emulated/0/Music. Override if your phone uses a different path.
-                </small>
+    <!-- Playlist / settings modal -->
+    <div id="modal-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="w-full max-w-md rounded-xl bg-ink-panel p-6 shadow-pop ring-1 ring-ink-border">
+            <h2 id="modal-title" class="mb-5 text-xl font-bold">Create playlist</h2>
+            <div id="name-group" class="mb-4">
+                <label for="playlist-name-input" class="mb-2 block text-sm font-semibold text-mist-soft">New playlist</label>
+                <input type="text" id="playlist-name-input" placeholder="Playlist name" class="field">
             </div>
-            <div class="modal-actions">
-                <button class="btn btn-secondary" id="modal-cancel">Cancel</button>
-                <button class="btn btn-primary" id="modal-save">Save</button>
+            <div id="existing-list-group" class="mb-4 hidden">
+                <label class="mb-2 block text-sm font-semibold text-mist-soft">Add to existing</label>
+                <div id="existing-playlists-container" class="max-h-48 overflow-y-auto rounded-md bg-ink p-3 ring-1 ring-ink-border"></div>
+            </div>
+            <div id="config-group" class="mb-4 hidden">
+                <label for="config-path-input" class="mb-2 block text-sm font-semibold text-mist-soft">Music folder (laptop)</label>
+                <input type="text" id="config-path-input" placeholder="/home/you/Music" class="field">
+            </div>
+            <div id="phone-base-group" class="mb-4 hidden">
+                <label for="phone-base-input" class="mb-2 block text-sm font-semibold text-mist-soft">Phone base path</label>
+                <input type="text" id="phone-base-input" placeholder="/storage/emulated/0/Music" class="field">
+                <p class="mt-1.5 text-xs text-mist-mute">Defaults to /storage/emulated/0/Music. Override if your phone keeps music elsewhere.</p>
+            </div>
+            <div class="mt-6 flex justify-end gap-2">
+                <button type="button" class="btn-ghost" id="modal-cancel">Cancel</button>
+                <button type="button" class="btn-primary" id="modal-save">Save</button>
             </div>
         </div>
     </div>
+
+    <!-- Edit details modal -->
+    <div id="tag-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="tag-title">
+        <form id="tag-form" class="w-full max-w-xl rounded-xl bg-ink-panel p-6 shadow-pop ring-1 ring-ink-border">
+            <div class="mb-5 flex items-start gap-4">
+                <div id="tag-art" class="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded bg-ink text-mist-mute"></div>
+                <div class="min-w-0">
+                    <h2 id="tag-title" class="text-xl font-bold">Edit details</h2>
+                    <p id="tag-sub" class="mt-1 truncate text-sm text-mist-soft"></p>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <label class="col-span-2 block"><span class="mb-1 block text-xs font-semibold text-mist-soft">Title</span><input name="title" class="field" autocomplete="off"></label>
+                <label class="block"><span class="mb-1 block text-xs font-semibold text-mist-soft">Artist</span><input name="artist" class="field" list="dl-artists" autocomplete="off"></label>
+                <label class="block"><span class="mb-1 block text-xs font-semibold text-mist-soft">Album artist</span><input name="albumartist" class="field" list="dl-artists" autocomplete="off"></label>
+                <label class="col-span-2 block"><span class="mb-1 block text-xs font-semibold text-mist-soft">Album</span><input name="album" class="field" list="dl-albums" autocomplete="off"></label>
+                <label class="block"><span class="mb-1 block text-xs font-semibold text-mist-soft">Genre</span><input name="genre" class="field" list="dl-genres" autocomplete="off"></label>
+                <div class="grid grid-cols-3 gap-3">
+                    <label class="block"><span class="mb-1 block text-xs font-semibold text-mist-soft">Year</span><input name="year" class="field" inputmode="numeric" autocomplete="off"></label>
+                    <label class="block"><span class="mb-1 block text-xs font-semibold text-mist-soft">Track</span><input name="track" class="field" inputmode="numeric" autocomplete="off"></label>
+                    <label class="block"><span class="mb-1 block text-xs font-semibold text-mist-soft">Disc</span><input name="disc" class="field" inputmode="numeric" autocomplete="off"></label>
+                </div>
+            </div>
+            <p id="tag-hint" class="mt-3 hidden text-xs text-mist-mute">Editing several songs: only the fields you fill in are changed.</p>
+            <datalist id="dl-artists"></datalist><datalist id="dl-albums"></datalist><datalist id="dl-genres"></datalist>
+            <div class="mt-6 flex justify-end gap-2">
+                <button type="button" class="btn-ghost" id="tag-cancel">Cancel</button>
+                <button type="submit" class="btn-primary" id="tag-save">Save</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Confirm modal -->
+    <div id="confirm-overlay" class="fixed inset-0 z-[55] hidden items-center justify-center bg-black/70 p-4" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+        <div class="w-full max-w-md rounded-xl bg-ink-panel p-6 shadow-pop ring-1 ring-ink-border">
+            <h2 id="confirm-title" class="text-xl font-bold"></h2>
+            <p id="confirm-body" class="mt-3 text-sm leading-relaxed text-mist-soft"></p>
+            <div class="mt-6 flex justify-end gap-2">
+                <button type="button" class="btn-ghost" id="confirm-cancel">Cancel</button>
+                <button type="button" class="btn-primary" id="confirm-ok">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container" class="pointer-events-none fixed bottom-28 left-1/2 z-[60] flex -translate-x-1/2 flex-col items-center gap-2"></div>
 
     <script src="/static/app.js"></script>
 </body>
-
 </html>

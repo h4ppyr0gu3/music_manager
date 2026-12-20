@@ -1,15 +1,23 @@
-from flask import Flask, send_from_directory, jsonify, request
+from flask import Flask, send_from_directory, jsonify, request, Response
 import os
 import argparse
 import xml.etree.ElementTree as ET
-from urllib.parse import unquote
 import re
+
+import library as lib
 
 # Parse arguments first
 parser = argparse.ArgumentParser(description='Music Manager Server')
 parser.add_argument('--dir', type=str, default=os.path.join(os.path.expanduser('~'), 'Music'),
                     help='Directory to serve music from')
-args = parser.parse_args()
+parser.add_argument('--host', type=str, default='127.0.0.1',
+                    help='Interface to listen on (use 0.0.0.0 to reach it from other devices)')
+parser.add_argument('--port', type=int, default=5000)
+parser.add_argument('--data-dir', type=str, default=None,
+                    help='Folder for the SQLite database and cover thumbnails (default: ./data next to server.py)')
+parser.add_argument('--debug', action='store_true',
+                    help='Flask debug mode with auto-reload (never combine with a public --host)')
+args, _unknown = parser.parse_known_args()
 
 MUSIC_DIR = os.path.abspath(args.dir)
 DEFAULT_LAPTOP_MUSIC_DIR = os.path.join(os.path.expanduser('~'), 'Music')
@@ -17,7 +25,30 @@ DEFAULT_PHONE_BASE = '/storage/emulated/0/Music'
 
 app = Flask(__name__, static_url_path='/static', static_folder='static')
 
+if args.data_dir:
+    lib.set_data_dir(args.data_dir)
+LIBRARY = lib.Library()
+ANALYSIS = lib.AnalysisJob(LIBRARY)
+EXPLICIT = lib.ExplicitJob(LIBRARY)
+
 print(f"Server starting. Serving music from: {MUSIC_DIR}")
+print(f"Library database: {lib.db_path()}")
+
+
+def safe_abspath(rel):
+    """Resolve a track path relative to MUSIC_DIR, refusing anything outside it."""
+    if not isinstance(rel, str):
+        return None
+    rel = rel.strip().lstrip('/')
+    if rel.startswith('./'):
+        rel = rel[2:]
+    if not rel:
+        return None
+    base_real = os.path.realpath(MUSIC_DIR)
+    target = os.path.realpath(os.path.join(MUSIC_DIR, rel))
+    if not target.startswith(base_real + os.sep):
+        return None
+    return os.path.join(os.path.abspath(MUSIC_DIR), os.path.relpath(target, base_real))
 
 @app.route('/')
 def index():
@@ -39,6 +70,142 @@ def list_files():
                 files.append(rel_path)
     files.sort()
     return jsonify(files)
+
+@app.route('/api/library')
+def get_library():
+    tracks = LIBRARY.scan(MUSIC_DIR)
+    tracks.sort(key=lambda t: t['path'].lower())
+    return jsonify({'music_dir': MUSIC_DIR, 'tracks': tracks,
+                    'replaygain_reference': lib.REPLAYGAIN_REFERENCE_LUFS})
+
+
+@app.route('/api/art/<path:rel>')
+def get_art(rel):
+    full = safe_abspath(rel)
+    if not full or not os.path.isfile(full):
+        return ('', 404)
+    art = lib.read_art(full)
+    if not art:
+        return ('', 404)
+    data, mime = art
+    size = request.args.get('s', type=int)
+    etag = f'"{int(os.stat(full).st_mtime)}-{len(data)}-{size or 0}"'
+    headers = {'Cache-Control': 'private, max-age=86400', 'ETag': etag}
+    if request.headers.get('If-None-Match') == etag:
+        return Response(status=304, headers=headers)
+    if size:
+        thumb = lib.thumbnail(full, data, max(32, min(size, 640)))
+        if thumb:
+            return Response(thumb, mimetype='image/jpeg', headers=headers)
+    return Response(data, mimetype=mime, headers=headers)
+
+
+@app.route('/api/tags', methods=['POST'])
+def update_tags():
+    data = request.json or {}
+    paths = data.get('paths') or []
+    fields = data.get('fields') or {}
+    if not isinstance(paths, list) or not isinstance(fields, dict):
+        return jsonify({'error': 'paths must be a list and fields an object'}), 400
+    fields = {k: v for k, v in fields.items() if k in lib.TAG_FIELDS and v is not None}
+    if not fields:
+        return jsonify({'error': 'nothing to change'}), 400
+    updated, failed = [], []
+    for rel in paths:
+        full = safe_abspath(rel)
+        if not full or not os.path.isfile(full):
+            failed.append({'track': rel, 'error': 'not found'})
+            continue
+        try:
+            lib.write_tags(full, fields)
+            LIBRARY.refresh_file(full)
+            updated.append(rel)
+        except Exception as e:
+            failed.append({'track': rel, 'error': str(e)})
+    return jsonify({'updated': updated, 'failed': failed})
+
+
+@app.route('/api/loudness/analyze', methods=['POST'])
+def analyze_loudness():
+    data = request.json or {}
+    paths = data.get('paths')
+    priority = bool(data.get('priority'))
+    if paths:
+        targets = [p for p in (safe_abspath(r) for r in paths) if p and os.path.isfile(p)]
+        if not data.get('force'):
+            targets = [p for p in targets if (row := LIBRARY.get(p)) is None or row['analyzed_at'] is None]
+    else:
+        LIBRARY.scan(MUSIC_DIR)
+        targets = LIBRARY.unanalyzed(MUSIC_DIR)
+    added = ANALYSIS.enqueue(targets, priority=priority)
+    return jsonify({'queued': added, **ANALYSIS.status(10**12, MUSIC_DIR)})
+
+
+@app.route('/api/loudness/status')
+def loudness_status():
+    since = request.args.get('since', default=0, type=int)
+    return jsonify(ANALYSIS.status(since, MUSIC_DIR))
+
+
+@app.route('/api/loudness/cancel', methods=['POST'])
+def cancel_loudness():
+    ANALYSIS.cancel()
+    return jsonify(ANALYSIS.status(10**12, MUSIC_DIR))
+
+
+@app.route('/api/loudness/replaygain', methods=['POST'])
+def write_replaygain():
+    """Write ReplayGain tags (audio untouched) so phone players level tracks too."""
+    data = request.json or {}
+    paths = data.get('paths')
+    if paths:
+        fulls = [p for p in (safe_abspath(r) for r in paths) if p]
+    else:
+        fulls = [os.path.join(MUSIC_DIR, t['path']) for t in LIBRARY.scan(MUSIC_DIR)]
+    written, skipped, failed = [], 0, []
+    for full in fulls:
+        row = LIBRARY.get(full)
+        if row is None or row['lufs'] is None:
+            skipped += 1
+            continue
+        rel = os.path.relpath(full, MUSIC_DIR).replace(os.sep, '/')
+        try:
+            gain = lib.write_replaygain(full, row['lufs'], row['true_peak'])
+            LIBRARY.refresh_file(full)
+            written.append({'path': rel, 'rg_gain': gain})
+        except Exception as e:
+            failed.append({'track': rel, 'error': str(e)})
+    return jsonify({'written': written, 'skipped': skipped, 'failed': failed,
+                    'reference': lib.REPLAYGAIN_REFERENCE_LUFS})
+
+
+@app.route('/api/explicit/check', methods=['POST'])
+def check_explicit():
+    """Look songs up on Deezer by ISRC. Only ISRC, artist and title leave this machine."""
+    data = request.json or {}
+    paths = data.get('paths')
+    LIBRARY.scan(MUSIC_DIR)
+    if paths:
+        targets = [p for p in (safe_abspath(r) for r in paths) if p and os.path.isfile(p)]
+        if not data.get('force'):
+            targets = [p for p in targets if (row := LIBRARY.get(p)) is None or row['explicit_checked_at'] is None]
+    else:
+        targets = LIBRARY.explicit_unchecked(MUSIC_DIR)
+    added = EXPLICIT.enqueue(targets)
+    return jsonify({'queued': added, **EXPLICIT.status(10**12, MUSIC_DIR)})
+
+
+@app.route('/api/explicit/status')
+def explicit_status():
+    since = request.args.get('since', default=0, type=int)
+    return jsonify(EXPLICIT.status(since, MUSIC_DIR))
+
+
+@app.route('/api/explicit/cancel', methods=['POST'])
+def cancel_explicit():
+    EXPLICIT.cancel()
+    return jsonify(EXPLICIT.status(10**12, MUSIC_DIR))
+
 
 @app.route('/api/files/delete', methods=['POST'])
 def delete_files():
@@ -286,5 +453,9 @@ def update_directory():
     print(f"Music directory changed to: {MUSIC_DIR}")
     return jsonify({'status': 'success', 'path': MUSIC_DIR})
 
+def main() -> None:
+    app.run(host=args.host, port=args.port, debug=args.debug, threaded=True)
+
+
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    main()
