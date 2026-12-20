@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ink">#121110</color>
+    <color name="ink_raised">#1a1918</color>
+    <color name="ink_panel">#252321</color>
+    <color name="mist">#eeeeee</color>
+    <color name="mist_soft">#b5aea4</color>
+    <color name="signal">#c9d05c</color>
+</resources>

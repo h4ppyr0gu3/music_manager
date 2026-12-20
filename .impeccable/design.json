@@ -1,0 +1,309 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-08-21T06:36:00.000Z",
+  "title": "Design System: Music Manager",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#121212",
+        "tonalRamp": ["#0a0a0a", "#121212", "#181818", "#242424", "#333333", "#535353", "#727272", "#b3b3b3"]
+      },
+      "ink-raised": {
+        "role": "neutral",
+        "displayName": "Ink Raised",
+        "canonical": "#181818",
+        "tonalRamp": ["#0a0a0a", "#121212", "#181818", "#242424", "#2a2a2a", "#333333", "#535353", "#727272"]
+      },
+      "ink-panel": {
+        "role": "neutral",
+        "displayName": "Ink Panel",
+        "canonical": "#242424",
+        "tonalRamp": ["#121212", "#181818", "#242424", "#2a2a2a", "#333333", "#535353", "#727272", "#b3b3b3"]
+      },
+      "ink-hover": {
+        "role": "neutral",
+        "displayName": "Ink Hover",
+        "canonical": "#2a2a2a",
+        "tonalRamp": ["#121212", "#181818", "#242424", "#2a2a2a", "#333333", "#535353", "#727272", "#b3b3b3"]
+      },
+      "ink-border": {
+        "role": "neutral",
+        "displayName": "Ink Border",
+        "canonical": "#333333",
+        "tonalRamp": ["#181818", "#242424", "#2a2a2a", "#333333", "#535353", "#727272", "#b3b3b3", "#e0e0e0"]
+      },
+      "chrome-edge": {
+        "role": "neutral",
+        "displayName": "Chrome Edge",
+        "canonical": "#535353",
+        "tonalRamp": ["#242424", "#333333", "#535353", "#727272", "#8a8a8a", "#b3b3b3", "#d4d4d4", "#ffffff"]
+      },
+      "mist": {
+        "role": "neutral",
+        "displayName": "Mist",
+        "canonical": "#ffffff",
+        "tonalRamp": ["#535353", "#727272", "#8a8a8a", "#b3b3b3", "#d4d4d4", "#e8e8e8", "#f5f5f5", "#ffffff"]
+      },
+      "mist-soft": {
+        "role": "neutral",
+        "displayName": "Mist Soft",
+        "canonical": "#b3b3b3",
+        "tonalRamp": ["#333333", "#535353", "#727272", "#8a8a8a", "#b3b3b3", "#d4d4d4", "#e8e8e8", "#ffffff"]
+      },
+      "mist-mute": {
+        "role": "neutral",
+        "displayName": "Mist Mute",
+        "canonical": "#727272",
+        "tonalRamp": ["#242424", "#333333", "#535353", "#727272", "#8a8a8a", "#b3b3b3", "#d4d4d4", "#ffffff"]
+      },
+      "signal": {
+        "role": "primary",
+        "displayName": "Signal Green",
+        "canonical": "#1ed760",
+        "tonalRamp": ["#0d3d22", "#12833a", "#1aa34a", "#1ed760", "#4ae089", "#7aebb0", "#b3f5d0", "#e6fcf0"]
+      },
+      "signal-deep": {
+        "role": "primary",
+        "displayName": "Signal Deep",
+        "canonical": "#1aa34a",
+        "tonalRamp": ["#04140a", "#0d3d22", "#12833a", "#1aa34a", "#1ed760", "#4ae089", "#7aebb0", "#b3f5d0"]
+      },
+      "signal-danger": {
+        "role": "secondary",
+        "displayName": "Danger Rose",
+        "canonical": "#f15e6c",
+        "tonalRamp": ["#4a1520", "#7a2432", "#b33a48", "#f15e6c", "#f58a94", "#f9b3ba", "#fcd6da", "#fff0f2"]
+      },
+      "signal-warn": {
+        "role": "secondary",
+        "displayName": "Warn Amber",
+        "canonical": "#ffa726",
+        "tonalRamp": ["#4a2e0a", "#7a4a12", "#c47a18", "#ffa726", "#ffbc5c", "#ffd18f", "#ffe6c2", "#fff6e8"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Center view titles (All Songs, playlist name)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Brand lockup in the source rail."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Track rows, sidebar, queue, modal copy, actions."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase section and column headers."
+      }
+    },
+    "shadows": [
+      {
+        "name": "bar",
+        "value": "0 -8px 24px rgba(0, 0, 0, 0.45)",
+        "purpose": "Upward lift under the sticky now-playing bar."
+      },
+      {
+        "name": "pop",
+        "value": "0 16px 40px rgba(0, 0, 0, 0.55)",
+        "purpose": "Modal, context menu, mobile drawers, and toasts."
+      },
+      {
+        "name": "live-art",
+        "value": "0 0 0 1px rgba(30, 215, 96, 0.35), 0 10px 28px rgba(30, 215, 96, 0.18)",
+        "purpose": "Glow on the playing art tile only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "bar-in",
+        "value": "0.28s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Player bar entrance when playback starts."
+      },
+      {
+        "name": "queue-in",
+        "value": "0.22s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Queue row enter from the right."
+      },
+      {
+        "name": "pulse-dot",
+        "value": "1.2s ease-in-out infinite",
+        "purpose": "Playing-row signal dot opacity pulse."
+      },
+      {
+        "name": "toast-out",
+        "value": "0.16s ease",
+        "purpose": "Toast dismiss opacity and translate."
+      },
+      {
+        "name": "press-scale",
+        "value": "active scale 0.97 / play-pause hover 1.05 active 0.95",
+        "purpose": "Tactile press feedback on pills and transport."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "source-drawer", "value": "720px" },
+      { "name": "queue-drawer", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Signal-green pill for Play selection and modal Save.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M8 5v14l11-7L8 5Z\"/></svg>Play</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:0;border-radius:9999px;background:#1ed760;color:#121212;font-family:Manrope,ui-sans-serif,system-ui,sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:filter .15s ease,transform .15s ease}.ds-btn-primary:hover{filter:brightness(1.1)}.ds-btn-primary:active{transform:scale(.97)}.ds-btn-primary:focus-visible{outline:2px solid #1ed760;outline-offset:2px}.ds-btn-primary:disabled{opacity:.4;cursor:not-allowed}.ds-icon{width:16px;height:16px}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Inset-ring pill for secondary toolbar actions.",
+      "html": "<button type=\"button\" class=\"ds-btn-ghost\">Add to queue</button>",
+      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:0;border-radius:9999px;background:transparent;color:#ffffff;font-family:Manrope,ui-sans-serif,system-ui,sans-serif;font-size:13px;font-weight:600;box-shadow:inset 0 0 0 1px #535353;cursor:pointer;transition:background .15s ease,box-shadow .15s ease}.ds-btn-ghost:hover{background:#2a2a2a;box-shadow:inset 0 0 0 1px #727272}.ds-btn-ghost:focus-visible{outline:2px solid #1ed760;outline-offset:2px}.ds-btn-ghost:disabled{opacity:.4;cursor:not-allowed}"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Rose-tinted pill for delete and playlist remove.",
+      "html": "<button type=\"button\" class=\"ds-btn-danger\">Delete</button>",
+      "css": ".ds-btn-danger{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:0;border-radius:9999px;background:rgba(241,94,108,.1);color:#f15e6c;font-family:Manrope,ui-sans-serif,system-ui,sans-serif;font-size:13px;font-weight:600;box-shadow:inset 0 0 0 1px rgba(241,94,108,.35);cursor:pointer;transition:background .15s ease}.ds-btn-danger:hover{background:rgba(241,94,108,.2)}.ds-btn-danger:focus-visible{outline:2px solid #1ed760;outline-offset:2px}.ds-btn-danger:disabled{opacity:.4;cursor:not-allowed}"
+    },
+    {
+      "name": "Play Pause",
+      "kind": "button",
+      "refersTo": "button-play-pause",
+      "description": "Solid mist transport control in the now-playing bar.",
+      "html": "<button type=\"button\" class=\"ds-play-pause\" aria-label=\"Play\"><svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M8 5v14l11-7L8 5Z\"/></svg></button>",
+      "css": ".ds-play-pause{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border:0;border-radius:9999px;background:#ffffff;color:#121212;cursor:pointer;transition:transform .15s ease}.ds-play-pause svg{width:20px;height:20px}.ds-play-pause:hover{transform:scale(1.05)}.ds-play-pause:active{transform:scale(.95)}.ds-play-pause:focus-visible{outline:2px solid #1ed760;outline-offset:2px}.ds-play-pause:disabled{opacity:.4;cursor:not-allowed}"
+    },
+    {
+      "name": "Search Pill",
+      "kind": "input",
+      "refersTo": "search-pill",
+      "description": "Full-pill library search with leading icon and signal focus ring.",
+      "html": "<label class=\"ds-search\"><span class=\"ds-sr\">Search songs</span><svg class=\"ds-search-icon\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5Zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14Z\"/></svg><input type=\"search\" class=\"ds-search-input\" placeholder=\"Search songs…\"></label>",
+      "css": ".ds-search{position:relative;display:block;width:100%;max-width:20rem}.ds-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}.ds-search-icon{position:absolute;left:12px;top:50%;width:16px;height:16px;transform:translateY(-50%);color:#727272;pointer-events:none}.ds-search-input{width:100%;height:40px;padding:0 16px 0 40px;border:0;border-radius:9999px;background:#242424;color:#ffffff;font-family:Manrope,ui-sans-serif,system-ui,sans-serif;font-size:.875rem;outline:none;box-shadow:0 0 0 1px transparent;transition:box-shadow .15s ease}.ds-search-input::placeholder{color:#727272}.ds-search-input:focus{box-shadow:0 0 0 1px #1ed760}.ds-search-input:focus-visible{outline:2px solid #1ed760;outline-offset:2px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Modal and settings field with inset border and signal focus.",
+      "html": "<input type=\"text\" class=\"ds-field\" placeholder=\"My Awesome Mix\">",
+      "css": ".ds-field{width:100%;height:40px;padding:0 14px;border:0;border-radius:8px;background:#121212;color:#ffffff;font-family:Manrope,ui-sans-serif,system-ui,sans-serif;font-size:.875rem;box-shadow:inset 0 0 0 1px #333333;outline:none;transition:box-shadow .15s ease}.ds-field::placeholder{color:#727272}.ds-field:focus{box-shadow:inset 0 0 0 1px #1ed760}.ds-field:focus-visible{outline:2px solid #1ed760;outline-offset:2px}"
+    },
+    {
+      "name": "Sidebar Item",
+      "kind": "nav",
+      "refersTo": "sidebar-item-active",
+      "description": "Source-rail nav row; active uses ink-hover fill.",
+      "html": "<button type=\"button\" class=\"ds-sidebar-item is-active\"><svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6Z\"/></svg>All Songs</button>",
+      "css": ".ds-sidebar-item{display:flex;width:100%;align-items:center;gap:12px;padding:10px 12px;border:0;border-radius:6px;background:transparent;color:#b3b3b3;font-family:Manrope,ui-sans-serif,system-ui,sans-serif;font-size:.875rem;font-weight:600;text-align:left;cursor:pointer;transition:background .15s ease,color .15s ease}.ds-sidebar-item svg{width:20px;height:20px;flex-shrink:0}.ds-sidebar-item:hover{background:#2a2a2a;color:#ffffff}.ds-sidebar-item.is-active{background:#2a2a2a;color:#ffffff}.ds-sidebar-item:focus-visible{outline:2px solid #1ed760;outline-offset:2px}"
+    },
+    {
+      "name": "Track Row",
+      "kind": "custom",
+      "refersTo": "track-row-selected",
+      "description": "Dense selectable library row with playing and selected states.",
+      "html": "<div class=\"ds-track-row is-selected is-playing\" role=\"listitem\"><span class=\"ds-track-num\"><span class=\"ds-pulse\"></span></span><span class=\"ds-track-name\">Example Track.mp3</span><span class=\"ds-chip-signal\">Favorites</span></div>",
+      "css": ".ds-track-row{display:grid;grid-template-columns:2rem minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px;border-radius:6px;color:#ffffff;font-family:Manrope,ui-sans-serif,system-ui,sans-serif;font-size:.875rem;cursor:pointer;transition:background .15s ease}.ds-track-row:hover{background:#2a2a2a}.ds-track-row.is-selected{background:rgba(30,215,96,.1)}.ds-track-num{font-variant-numeric:tabular-nums;color:#727272}.ds-track-row.is-playing .ds-track-num,.ds-track-row.is-playing .ds-track-name{color:#1ed760}.ds-track-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}.ds-pulse{display:inline-block;width:8px;height:8px;border-radius:9999px;background:#1ed760;animation:ds-pulse-dot 1.2s ease-in-out infinite}@keyframes ds-pulse-dot{0%,100%{opacity:1}50%{opacity:.35}}.ds-chip-signal{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:9999px;background:rgba(30,215,96,.1);padding:2px 8px;font-size:11px;font-weight:600;color:#1ed760}.ds-track-row:focus-visible{outline:2px solid #1ed760;outline-offset:2px}"
+    },
+    {
+      "name": "Now Playing Art",
+      "kind": "custom",
+      "refersTo": "player-bar",
+      "description": "Art tile idle mute state vs live signal gradient while playing.",
+      "html": "<div class=\"ds-now\"><div class=\"ds-now-art is-live\" aria-hidden=\"true\"></div><div><div class=\"ds-now-title\">Example Track.mp3</div><div class=\"ds-now-meta\">From queue</div></div></div>",
+      "css": ".ds-now{display:flex;align-items:center;gap:12px;font-family:Manrope,ui-sans-serif,system-ui,sans-serif}.ds-now-art{display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:4px;background:#121212;color:#727272;flex-shrink:0}.ds-now-art.is-live{background:linear-gradient(145deg,#1ed760 0%,#12833a 55%,#0d3d22 100%);color:#04140a;box-shadow:0 0 0 1px rgba(30,215,96,.35),0 10px 28px rgba(30,215,96,.18)}.ds-now-title{font-size:.875rem;font-weight:600;color:#ffffff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ds-now-meta{font-size:.75rem;color:#b3b3b3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
+    },
+    {
+      "name": "Modal Card",
+      "kind": "card",
+      "refersTo": "modal",
+      "description": "Centered dialog surface for playlist create and settings.",
+      "html": "<div class=\"ds-modal\" role=\"dialog\" aria-modal=\"true\"><h2 class=\"ds-modal-title\">Create Playlist</h2><input class=\"ds-field\" placeholder=\"My Awesome Mix\"><div class=\"ds-modal-actions\"><button type=\"button\" class=\"ds-btn-ghost\">Cancel</button><button type=\"button\" class=\"ds-btn-primary\">Save</button></div></div>",
+      "css": ".ds-modal{width:100%;max-width:28rem;padding:20px;border-radius:12px;background:#242424;color:#ffffff;box-shadow:0 16px 40px rgba(0,0,0,.55),0 0 0 1px #333333;font-family:Manrope,ui-sans-serif,system-ui,sans-serif}.ds-modal-title{margin:0 0 16px;font-size:1.125rem;font-weight:700}.ds-modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}.ds-field{width:100%;height:40px;padding:0 14px;border:0;border-radius:8px;background:#121212;color:#ffffff;font-size:.875rem;box-shadow:inset 0 0 0 1px #333}.ds-field:focus{box-shadow:inset 0 0 0 1px #1ed760;outline:none}.ds-btn-primary{display:inline-flex;align-items:center;height:36px;padding:0 14px;border:0;border-radius:9999px;background:#1ed760;color:#121212;font-size:13px;font-weight:700;cursor:pointer}.ds-btn-primary:hover{filter:brightness(1.1)}.ds-btn-ghost{display:inline-flex;align-items:center;height:36px;padding:0 14px;border:0;border-radius:9999px;background:transparent;color:#ffffff;font-size:13px;font-weight:600;box-shadow:inset 0 0 0 1px #535353;cursor:pointer}.ds-btn-ghost:hover{background:#2a2a2a}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Streaming Library Chrome",
+    "overview": "Music Manager looks and behaves like a desktop streaming player—Spotify / YouTube Music craft—applied to a local MP3 library editor. The UI is a three-pane listen-and-curate shell: source rail, dense track table, independent Up Next, and a sticky bottom now-playing bar. Surfaces sit near black; type is white-to-mist Manrope; the only loud accent is signal green for play and primary commits.\n\nPersonality is dense, utilitarian, and category-fluent: pill actions, tight track rows, tabular numbers, and tonal panel stacking instead of decorative chrome. There is no crate, vinyl, or hi-fi metaphor. Album photography is absent; the live art tile becomes a signal-green gradient only while audio is playing.",
+    "keyCharacteristics": [
+      "Near-black tonal stack (ink → ink-raised → ink-panel → ink-hover)",
+      "Single geometric sans (Manrope) across display, body, and labels",
+      "Signal green reserved for play, selection glow, focus, and primary buttons",
+      "Pill CTAs and pill search; softer radii on panels and rows",
+      "Elevated sticky player bar as the primary transport surface",
+      "Independent session queue panel, never merged with durable playlists"
+    ],
+    "rules": [
+      {
+        "name": "The Signal Rarity Rule",
+        "body": "Signal green is for play state, primary commit, focus, and selection only—never as a decorative wash across panels.",
+        "section": "colors"
+      },
+      {
+        "name": "The Danger Is Rose Rule",
+        "body": "Destructive controls use danger rose pills; never restyle delete as signal green or ghost.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Face Rule",
+        "body": "Manrope is the only typeface; do not introduce a second display or serif family.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Time Rule",
+        "body": "Indexes, durations, and seek times stay tabular-nums so dense rows align.",
+        "section": "typography"
+      },
+      {
+        "name": "The Queue Independence Rule",
+        "body": "Up Next and History are a session listen surface—never visually merged with playlist editing.",
+        "section": "layout"
+      },
+      {
+        "name": "The Bar Is Primary Transport Rule",
+        "body": "Play/pause, prev/next, and seek live in the sticky bar; the library toolbar’s Play means “play selection now,” not a second transport metaphor.",
+        "section": "layout"
+      },
+      {
+        "name": "The Tonal First Rule",
+        "body": "Default separation is surface step, not drop shadow. Shadows are for floating chrome (bar, modal, menu, drawer).",
+        "section": "elevation"
+      },
+      {
+        "name": "The Pill Action Rule",
+        "body": "Commit and filter actions are capsules; content panels stay gently squared.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Live Tile Rule",
+        "body": "Artwork is never stock photography; idle is a mute icon on ink, live is the signal gradient tile.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Do keep the three-pane + sticky bar chrome as the default desktop composition.",
+      "Do reserve signal green for play, primary commit, focus, and selection feedback.",
+      "Do use pill buttons and pill search; keep panels at 8px and rows at 6px.",
+      "Do treat Up Next as session-only UI, visually separate from playlists.",
+      "Do elevate the player bar with shadow-bar and keep transport centered in it."
+    ],
+    "donts": [
+      "Don't introduce album cover photography or collage heroes into the shell.",
+      "Don't restyle the product as a stereo receiver, crate digger, or vinyl shelf.",
+      "Don't use signal green for delete/remove—those stay danger rose.",
+      "Don't add a second typeface or purple/glow marketing gradients.",
+      "Don't flatten the player into the track table or merge queue rows into playlist rows."
+    ]
+  }
+}

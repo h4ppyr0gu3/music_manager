@@ -56,10 +56,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const TENDER = ['#c9d05c', '#73cef4', '#ffc24b', '#d3b987', '#8ec07c', '#b3deef', '#f43753'];
     const BASE_BG = '#1a1918';
     const TARGETS = [
+        { lufs: -9, label: 'Max' },
         { lufs: -11, label: 'Loud' },
         { lufs: -14, label: 'Normal' },
         { lufs: -19, label: 'Quiet' },
     ];
+    // Peaks this far over the ceiling are left to the limiter: they are brief
+    // transients, so a few dB of limiting is inaudible and lets quiet songs
+    // come all the way up instead of stopping short of the target.
+    const LIMITER_ALLOWANCE_DB = 4;
     const ICON = {
         play: '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>',
         note: '<svg class="h-1/2 w-1/2 max-h-6 max-w-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6Z"/></svg>',
@@ -184,12 +189,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (opts.type === 'error' || opts.type === 'warning') el.className = el.className.replace('bg-mist text-ink', 'bg-ink-panel text-mist');
         el.textContent = message;
         toastContainer.appendChild(el);
-        if (ms > 0) setTimeout(() => {
+        const dismiss = () => {
             el.style.transition = 'opacity .18s, transform .18s';
             el.style.opacity = '0';
             el.style.transform = 'translateY(6px)';
             setTimeout(() => el.remove(), 200);
-        }, ms);
+        };
+        if (ms > 0) setTimeout(dismiss, ms);
+        return dismiss;
     }
 
     async function api(url, body) {
@@ -845,7 +852,7 @@ ${headerCell('Loudness', 'loudness', 'col-loud')}
   <div class="rounded-lg bg-black/20 p-5">
     <h3 class="text-lg font-bold">Level playback here</h3>
     <p class="mt-1 text-sm text-mist-soft">Turns each song up or down as it plays. Your files are not changed.</p>
-    <div class="mt-3">${switchHtml('toggle-leveling', settings.leveling, 'Volume leveling')}${switchHtml('toggle-clip', settings.preventClipping, 'Never boost into clipping')}</div>
+    <div class="mt-3">${switchHtml('toggle-leveling', settings.leveling, 'Volume leveling')}${switchHtml('toggle-clip', settings.preventClipping, 'Limit boosts on very dynamic songs')}</div>
     <div class="mt-2 text-xs font-semibold text-mist-soft">Target loudness</div>
     <div class="mt-2 flex flex-wrap gap-2">${targets}</div>
   </div>
@@ -1001,7 +1008,7 @@ ${headerCell('Loudness', 'loudness', 'col-loud')}
             db = cachedFallback; src = 'estimate';
         } else {
             db = settings.target - lufs;
-            if (settings.preventClipping && peak != null) db = Math.min(db, -1 - peak);
+            if (settings.preventClipping && peak != null) db = Math.min(db, -1 - peak + LIMITER_ALLOWANCE_DB);
         }
         return { db: clamp(db, -24, 12), src };
     }
@@ -1079,11 +1086,11 @@ ${headerCell('Loudness', 'loudness', 'col-loud')}
             const src = actx.createMediaElementSource(audio);
             levelNode = actx.createGain();
             const limiter = actx.createDynamicsCompressor();
-            limiter.threshold.value = -1;
+            limiter.threshold.value = -1.5;
             limiter.knee.value = 0;
             limiter.ratio.value = 20;
-            limiter.attack.value = 0.002;
-            limiter.release.value = 0.2;
+            limiter.attack.value = 0.001;
+            limiter.release.value = 0.15;
             volNode = actx.createGain();
             src.connect(levelNode).connect(limiter).connect(volNode).connect(actx.destination);
             audio.volume = 1;
@@ -1391,6 +1398,7 @@ ${kind === 'q' ? `<button type="button" class="btn-icon p-1 opacity-0 group-hove
         if (single && single.explicit_alt_id) items.push('-', { label: 'Find explicit version on Deezer', run: () => window.open(deezerUrl(single.explicit_alt_id), '_blank', 'noopener') });
         if (single && single.deezer_id) items.push({ label: 'Open this recording on Deezer', run: () => window.open(deezerUrl(single.deezer_id), '_blank', 'noopener') });
         items.push('-', { label: n === 1 && single && single.lufs != null ? 'Measure loudness again' : 'Measure loudness', run: () => startAnalysis(paths, { priority: true, force: true }) });
+        items.push({ label: n === 1 ? 'Download leveled MP3' : `Download${what} leveled (zip)`, hint: minus(settings.target), run: () => downloadLeveled(paths) });
         items.push({ label: 'Check clean / explicit on Deezer', run: () => startExplicitCheck(paths, { force: true }) });
         if (view.type === 'playlist') items.push({ label: 'Remove from this playlist', danger: true, run: () => removeFromPlaylist(paths) });
         else items.push({ label: n === 1 ? 'Delete file…' : `Delete ${n} files…`, danger: true, run: () => deleteFiles(paths) });
@@ -1423,7 +1431,47 @@ ${kind === 'q' ? `<button type="button" class="btn-icon p-1 opacity-0 group-hove
             { label: 'Shuffle order and save', run: () => shufflePlaylist() },
             { label: 'Save copy / export for phone…', run: () => openPlaylistModal('export', visible, name) },
             { label: 'Write ReplayGain tags for these songs', run: () => writeReplayGain(base) },
+            { label: 'Download leveled MP3s (zip)', hint: minus(settings.target), run: () => downloadLeveled(base, name) },
         ], r.left, r.bottom + 6);
+    }
+
+    // ------------------------------------------------- leveled downloads
+    // The server re-encodes each song at the current target loudness and
+    // sends it back; the files in the music folder are never changed.
+    let leveledBusy = false;
+    async function downloadLeveled(paths, zipName) {
+        if (!paths.length) return;
+        if (leveledBusy) { toast('Already preparing a download', { type: 'warning' }); return; }
+        leveledBusy = true;
+        const target = settings.target;
+        const dismiss = toast(paths.length === 1
+            ? `Leveling “${titleOf(T(paths[0]))}” to ${minus(target)} LUFS…`
+            : `Leveling ${plural(paths.length, 'song')} to ${minus(target)} LUFS… this takes a few seconds per song`, { timeoutMs: 0 });
+        try {
+            const res = paths.length === 1
+                ? await fetch(`/api/leveled/${paths[0].split('/').map(encodeURIComponent).join('/')}?target=${target}`)
+                : await fetch('/api/leveled-zip', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paths, target }) });
+            if (!res.ok) {
+                const data = await res.json().catch(() => ({}));
+                throw new Error(data.error || res.statusText);
+            }
+            const blob = await res.blob();
+            const name = paths.length === 1
+                ? paths[0].split('/').pop()
+                : `${zipName ? `${zipName} · ` : ''}leveled ${target} LUFS.zip`;
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = name;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+            dismiss();
+            toast(`Saved ${name}`);
+        } catch (e) {
+            dismiss();
+            toast(`Could not make leveled copy: ${e.message}`, { type: 'error', timeoutMs: 5000 });
+        } finally {
+            leveledBusy = false;
+        }
     }
 
     // ---------------------------------------------------- playlist editing
@@ -1899,6 +1947,7 @@ ${kind === 'q' ? `<button type="button" class="btn-icon p-1 opacity-0 group-hove
     $('sel-queue').onclick = () => addToQueue(selectedInOrder());
     $('sel-playlist').onclick = () => openPlaylistModal('add', selectedInOrder());
     $('sel-edit').onclick = () => openTagEditor(selectedInOrder());
+    $('sel-leveled').onclick = () => downloadLeveled(selectedInOrder());
     $('sel-remove').onclick = () => removeFromPlaylist(selectedInOrder());
     $('sel-delete').onclick = () => deleteFiles(selectedInOrder());
     $('sel-clear').onclick = () => setSelection([]);

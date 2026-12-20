@@ -1,4 +1,7 @@
-from flask import Flask, send_from_directory, jsonify, request, Response
+from flask import Flask, send_from_directory, send_file, jsonify, request, Response
+from concurrent.futures import ThreadPoolExecutor
+import tempfile
+import zipfile
 import os
 import argparse
 import xml.etree.ElementTree as ET
@@ -35,6 +38,24 @@ print(f"Server starting. Serving music from: {MUSIC_DIR}")
 print(f"Library database: {lib.db_path()}")
 
 
+# The Android app's page lives at this origin (a name Android reserves for
+# app-bundled pages). Only it may call the API from another origin, so ordinary
+# websites open on this computer still can't reach the delete or tag endpoints.
+ANDROID_APP_ORIGIN = 'https://appassets.androidplatform.net'
+
+
+@app.after_request
+def allow_android_app(resp):
+    if request.headers.get('Origin') == ANDROID_APP_ORIGIN:
+        resp.headers['Access-Control-Allow-Origin'] = ANDROID_APP_ORIGIN
+        resp.headers['Access-Control-Allow-Methods'] = 'GET, POST'
+        resp.headers['Access-Control-Allow-Headers'] = 'Content-Type'
+        resp.headers['Vary'] = 'Origin'
+        if request.headers.get('Access-Control-Request-Private-Network'):
+            resp.headers['Access-Control-Allow-Private-Network'] = 'true'
+    return resp
+
+
 def safe_abspath(rel):
     """Resolve a track path relative to MUSIC_DIR, refusing anything outside it."""
     if not isinstance(rel, str):
@@ -53,6 +74,28 @@ def safe_abspath(rel):
 @app.route('/')
 def index():
     return app.send_static_file('index.html')
+
+
+
+@app.route('/favicon.ico')
+def favicon():
+    return app.send_static_file('favicon-32.png')
+
+
+@app.route('/<any("favicon.svg", "favicon-32.png", "apple-touch-icon.png", "icon-192.png"):name>')
+def root_icon(name):
+    """Icons at the site root, where the phone page (and the Android app) look for them."""
+    return app.send_static_file(name)
+
+@app.route('/mini/')
+def mini_index():
+    """Phone interface for small touch screens (also what the Android app bundles)."""
+    return app.send_static_file('mini/index.html')
+
+
+@app.route('/mini/<path:filename>')
+def mini_asset(filename):
+    return send_from_directory(os.path.join(app.static_folder, 'mini'), filename)
 
 @app.route('/files/<path:filename>')
 def serve_music_file(filename):
@@ -177,6 +220,83 @@ def write_replaygain():
             failed.append({'track': rel, 'error': str(e)})
     return jsonify({'written': written, 'skipped': skipped, 'failed': failed,
                     'reference': lib.REPLAYGAIN_REFERENCE_LUFS})
+
+
+def _target_arg(value):
+    """Target loudness from the request, kept to a sane range."""
+    try:
+        return max(-24.0, min(-6.0, float(value)))
+    except (TypeError, ValueError):
+        return -14.0
+
+
+def _render_leveled(full, target):
+    """Leveled copy of one track, measuring it first if it was never measured."""
+    row = LIBRARY.get(full)
+    if row is None or row['lufs'] is None:
+        lufs, peak, lra = lib.measure_loudness(full)
+        LIBRARY.store_loudness(full, lufs, peak, lra)
+        row = LIBRARY.get(full)
+    return lib.leveled_copy(full, row['lufs'], row['true_peak'], target, row['bitrate'])
+
+
+@app.route('/api/leveled/<path:rel>')
+def download_leveled(rel):
+    """One track re-encoded at the target loudness, as a download. The original is untouched."""
+    full = safe_abspath(rel)
+    if not full or not os.path.isfile(full):
+        return jsonify({'error': 'Not found'}), 404
+    try:
+        out = _render_leveled(full, _target_arg(request.args.get('target')))
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    lib.prune_leveled_cache(keep=out)
+    return send_file(out, mimetype='audio/mpeg', as_attachment=True,
+                     download_name=os.path.basename(full))
+
+
+@app.route('/api/leveled-zip', methods=['POST'])
+def download_leveled_zip():
+    """Several tracks re-encoded at the target loudness, zipped together."""
+    data = request.json or {}
+    target = _target_arg(data.get('target'))
+    fulls = [p for p in (safe_abspath(r) for r in (data.get('paths') or [])) if p and os.path.isfile(p)]
+    if not fulls:
+        return jsonify({'error': 'No songs given'}), 400
+    with ThreadPoolExecutor(max_workers=max(1, min(4, os.cpu_count() or 1))) as pool:
+        results = list(pool.map(lambda f: _try_render(f, target), fulls))
+    failed = [os.path.basename(f) for f, out in zip(fulls, results) if out is None]
+    tmp = tempfile.NamedTemporaryFile(prefix='leveled-', suffix='.zip', dir=lib.DATA_DIR, delete=False)
+    used = set()
+    with zipfile.ZipFile(tmp, 'w', compression=zipfile.ZIP_STORED) as zf:
+        for full, out in zip(fulls, results):
+            if out is None:
+                continue
+            name = base = os.path.basename(full)
+            n = 2
+            while name.lower() in used:
+                stem, ext = os.path.splitext(base)
+                name, n = f"{stem} ({n}){ext}", n + 1
+            used.add(name.lower())
+            zf.write(out, name)
+        if failed:
+            zf.writestr('FAILED.txt', '\n'.join(failed) + '\n')
+    tmp.close()
+    # Open, then unlink: the open handle keeps the data readable while it
+    # streams, and nothing is left behind in the data folder afterwards.
+    fh = open(tmp.name, 'rb')
+    os.remove(tmp.name)
+    lib.prune_leveled_cache()
+    return send_file(fh, mimetype='application/zip', as_attachment=True,
+                     download_name=f"leveled {target:g} LUFS.zip")
+
+
+def _try_render(full, target):
+    try:
+        return _render_leveled(full, target)
+    except Exception as e:
+        print(f"Leveled copy failed for {full}: {e}")
+        return None
 
 
 @app.route('/api/explicit/check', methods=['POST'])

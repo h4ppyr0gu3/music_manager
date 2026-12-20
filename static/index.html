@@ -4,6 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Music Manager</title>
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/static/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+    <script>
+        // Tiny screens get the phone interface, unless someone picked desktop view there.
+        if (Math.min(screen.width, innerWidth) <= 400 && localStorage.getItem('mm.view') !== 'desktop') location.replace('/mini/');
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -291,6 +298,7 @@
                         <button id="sel-queue" type="button" class="btn-ghost">Add to queue</button>
                         <button id="sel-playlist" type="button" class="btn-ghost">Add to playlist</button>
                         <button id="sel-edit" type="button" class="btn-ghost">Edit details</button>
+                        <button id="sel-leveled" type="button" class="btn-ghost" title="Download copies re-encoded at your leveling target">Download leveled</button>
                         <button id="sel-remove" type="button" class="btn-danger hidden">Remove</button>
                         <button id="sel-delete" type="button" class="btn-danger">Delete files</button>
                         <button id="sel-clear" type="button" class="btn-icon" title="Clear selection" aria-label="Clear selection">

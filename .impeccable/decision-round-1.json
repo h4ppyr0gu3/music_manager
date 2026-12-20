@@ -1,0 +1,201 @@
+{
+  "title": "Choose the visual world",
+  "question": "The roll assigned Component Stereo. Keep it, take an alternate, or re-roll. Playback, queue, and the whole shell ride inside whichever world you lock.",
+  "options": [
+    {
+      "id": "assigned",
+      "label": "Component Stereo",
+      "kicker": "THE ROLL",
+      "lineage": "hi-fi receiver faceplates and component stereo",
+      "thesis": "The laptop is the listening appliance: a faceplate you operate, a source list you scan, a magazine you load.",
+      "palette": ["#0d0e10", "#1a1c20", "#c4bba8", "#e8a317"],
+      "materials": ["anodized faceplate", "amber VFD", "aluminum transport keys"],
+      "viewport": "A full-width faceplate holds amber now-playing and transport keys; sources sit left, the library is the dense center, and the queue is a right-hand magazine with history trailing under it.",
+      "risk": "Reads as a stereo skin if the library is not the densest, most operable region.",
+      "raised": [
+        { "from": "challenger-telop", "raise": "Telop punch — the now-playing title occupies the faceplate at a larger weight than any library row, then holds." },
+        { "from": "challenger-rain", "raise": "Rain wells — history, queue, and autoplay are three separate pulls; random only fires when the queue is empty." },
+        { "from": "challenger-hypercard", "raise": "Shoebox trail — already-played tracks stay visible as a retraceable strip behind Previous." }
+      ],
+      "wireframe": {
+        "cols": 12,
+        "rows": 10,
+        "regions": [
+          { "label": "faceplate", "x": 0, "y": 0, "w": 12, "h": 2, "accent": true },
+          { "label": "sources", "x": 0, "y": 2, "w": 2, "h": 8 },
+          { "label": "library", "x": 2, "y": 2, "w": 7, "h": 8 },
+          { "label": "queue", "x": 9, "y": 2, "w": 3, "h": 5, "accent": true },
+          { "label": "history", "x": 9, "y": 7, "w": 3, "h": 3 }
+        ]
+      },
+      "comp": ".impeccable/mocks/decision/assigned.webp"
+    },
+    {
+      "id": "model-pick",
+      "label": "Crate & Set",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "DJ crates, divider tabs, and the upcoming set list",
+      "thesis": "The library is a crate you dig; the queue is the set you are about to play; a playlist is a crate you keep.",
+      "palette": ["#1c1410", "#3a2a1c", "#e6d3b3", "#c45c26"],
+      "materials": ["crate wood", "manila dividers", "sticker labels"],
+      "viewport": "Divider tabs down the left, crate contents filling the center, the set list stacked on the right, compact transport along the bottom.",
+      "risk": "Also the direction most music-manager runs land on: crate-digging as the obvious metaphor.",
+      "wireframe": {
+        "cols": 12,
+        "rows": 10,
+        "regions": [
+          { "label": "dividers", "x": 0, "y": 0, "w": 2, "h": 8 },
+          { "label": "crate", "x": 2, "y": 0, "w": 7, "h": 8 },
+          { "label": "set list", "x": 9, "y": 0, "w": 3, "h": 8, "accent": true },
+          { "label": "transport", "x": 0, "y": 8, "w": 12, "h": 2, "accent": true }
+        ]
+      },
+      "comp": ".impeccable/mocks/decision/model-pick.webp"
+    },
+    {
+      "id": "challenger-hardware",
+      "label": "Desk Instrument",
+      "verdict": "competitive",
+      "lineage": "creator-hardware bench: bone keycaps, gunmetal chassis, amber screen",
+      "thesis": "Music Manager as a desk instrument: amber readout, keycap transport, one orange Play key, library as the patch list.",
+      "palette": ["#171A1E", "#3D4248", "#E6E2D9", "#FFC24D", "#FF6A08"],
+      "materials": ["bone keycaps", "gunmetal chassis", "knurled aluminum", "amber LCD"],
+      "viewport": "Amber status screen across the top, a keycap transport row under it, the track list filling the body, queue as a side magazine of slots.",
+      "case": "Beats the stereo on desk identification — you sit at a laptop, not a living-room rack — and ties on clarity once the library stays a list.",
+      "risk": "A keycap grid will swallow the library if transport and tracks are allowed to share one language.",
+      "wireframe": {
+        "cols": 12,
+        "rows": 10,
+        "regions": [
+          { "label": "amber screen", "x": 0, "y": 0, "w": 12, "h": 2, "accent": true },
+          { "label": "keycaps", "x": 0, "y": 2, "w": 12, "h": 2 },
+          { "label": "library", "x": 0, "y": 4, "w": 8, "h": 6 },
+          { "label": "queue slots", "x": 8, "y": 4, "w": 4, "h": 6, "accent": true }
+        ]
+      },
+      "comp": ".impeccable/mocks/decision/challenger-hardware.webp",
+      "hero": "https://impeccable.style/worlds/cards/design-canon-creator-hardware-bench-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/design-canon-creator-hardware-bench.webp"
+    },
+    {
+      "id": "challenger-cutting",
+      "label": "Select Rail",
+      "verdict": "competitive",
+      "lineage": "film cutting bench flattened to a perforated select rail",
+      "thesis": "Curation as cutting: the library is the work print on a rail, the queue is frames on deck, history hangs on pins below.",
+      "palette": ["#0A0A0A", "#1A1A1A", "#FF5A1F", "#FFFFFF"],
+      "materials": ["flag orange grain", "perforated rail", "folded tape flag", "punched white windows"],
+      "viewport": "A perforated orange rail crosses the sheet; tracks string as frames; a tape flag marks now-playing; the queue and history hang in the bin below.",
+      "case": "Holds product clarity: rail, on-deck, and hung trims map onto library, queue, and play history without extra metaphor.",
+      "risk": "Film-bench costume will fight a music product if sprockets outrank the tracks.",
+      "wireframe": {
+        "cols": 12,
+        "rows": 10,
+        "regions": [
+          { "label": "select rail", "x": 0, "y": 0, "w": 12, "h": 3, "accent": true },
+          { "label": "library frames", "x": 0, "y": 3, "w": 8, "h": 4 },
+          { "label": "on deck", "x": 8, "y": 3, "w": 4, "h": 4, "accent": true },
+          { "label": "pin bin", "x": 0, "y": 7, "w": 12, "h": 3 }
+        ]
+      },
+      "comp": ".impeccable/mocks/decision/challenger-cutting.webp",
+      "hero": "https://impeccable.style/worlds/cards/operate-a-cutting-bench-select-rail-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/operate-a-cutting-bench-select-rail.webp"
+    },
+    {
+      "id": "challenger-streetwear",
+      "label": "Quoted Labels",
+      "verdict": "competitive",
+      "lineage": "industrial streetwear: quoted names, zip-tie tags, hazard diagonals",
+      "thesis": "Every zone is named in quotes — “LIBRARY”, “QUEUE”, “PLAYLISTS” — so the two destinations cannot be confused.",
+      "palette": ["#FFFFFF", "#0A0A0A", "#E6E6E6", "#FF5A00"],
+      "materials": ["white cotton", "black nylon", "hazard diagonals", "orange zip-tie tags"],
+      "viewport": "A light stockroom sheet with quoted zone plates, the playing track keeping its orange zip-tie, delete wearing a hazard stripe.",
+      "case": "Holds product clarity: the independent queue versus saved playlists becomes a reading task, not a guessed panel.",
+      "risk": "A light industrial look fights night-desk listening and can feel like fashion UI on a local file tool.",
+      "wireframe": {
+        "cols": 12,
+        "rows": 10,
+        "regions": [
+          { "label": "\"LIBRARY\"", "x": 0, "y": 0, "w": 7, "h": 8 },
+          { "label": "\"QUEUE\"", "x": 7, "y": 0, "w": 5, "h": 5, "accent": true },
+          { "label": "\"PLAYLISTS\"", "x": 7, "y": 5, "w": 5, "h": 3 },
+          { "label": "transport", "x": 0, "y": 8, "w": 12, "h": 2, "accent": true }
+        ]
+      },
+      "comp": ".impeccable/mocks/decision/challenger-streetwear.webp",
+      "hero": "https://impeccable.style/worlds/cards/textiles-weave-drape-fashion-industrial-quote-grammar-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/textiles-weave-drape-fashion-industrial-quote-grammar.webp"
+    },
+    {
+      "id": "challenger-telop",
+      "label": "Variety Telop",
+      "verdict": "declined",
+      "lineage": "variety-show caption field",
+      "thesis": "Track titles land as outlined captions sized to emphasis, then vanish.",
+      "palette": ["#0a0a0a", "#ffe14a", "#e10600", "#3d7eff"],
+      "materials": ["chroma fills", "contrast outlines", "drop shadows"],
+      "viewport": "Free-placed outlined type over the library, now-playing as a fat caption.",
+      "risk": "Captions cannot scan thousands of file paths.",
+      "case": "Loses both axes: this listener is not in a variety show, and telops hide the editor.",
+      "kept": "Now-playing must punch at a different scale than library rows.",
+      "hero": "https://impeccable.style/worlds/cards/variety-telop-caption-field-hero.webp"
+    },
+    {
+      "id": "challenger-rain",
+      "label": "Gravity Rain",
+      "verdict": "declined",
+      "lineage": "gravity-rain garden",
+      "thesis": "Played tracks, queued tracks, and autoplay fall toward different wells.",
+      "palette": ["#2a332c", "#4a7ea6", "#c45c4a", "#111111"],
+      "materials": ["dusk garden", "colored rain", "orbiting drops"],
+      "viewport": "A garden of pulls where history, queue, and random each own a gravity.",
+      "risk": "A physics toy in front of a file list.",
+      "case": "Loses both axes: surreal garden is not this desk, and rain laws obscure the task.",
+      "kept": "Queue, history, and autoplay must pull as three destinations, never one mixed pile.",
+      "hero": "https://impeccable.style/worlds/cards/dream-surreal-impossible-worlds-gravity-rain-garden-hero.webp"
+    },
+    {
+      "id": "challenger-hypercard",
+      "label": "Shoebox Stack",
+      "verdict": "declined",
+      "lineage": "HyperCard shoebox stack",
+      "thesis": "Each playlist is a card; Previous retraces the exact trail of cards you played.",
+      "palette": ["#f4f1ea", "#111111", "#6e6e6e"],
+      "materials": ["one-bit black on white", "stipple dither", "painted buttons"],
+      "viewport": "Fixed black-and-white cards with a visible back trail.",
+      "risk": "A card stack cannot hold a thousand-track library.",
+      "case": "Loses both axes: HyperCard is the wrong identification, and cards fail library density.",
+      "kept": "Previous retraces the exact play trail, not library order.",
+      "hero": "https://impeccable.style/worlds/cards/medium-native-hypercard-stack-shoebox-hero.webp"
+    }
+  ],
+  "reroll": {
+    "registers": ["safer", "bolder"]
+  },
+  "buildPath": {
+    "value": "code",
+    "toggle": true
+  },
+  "canon": true,
+  "canonCard": {
+    "label": "Streaming player chrome",
+    "thesis": "The Spotify / YouTube Music arrangement executed at full craft: left library, dense track list, independent up-next, persistent now-playing bar.",
+    "palette": ["#121212", "#181818", "#ffffff", "#1db954"],
+    "materials": ["elevated dark surfaces", "bottom player bar", "square art tile"],
+    "viewport": "Left nav of playlists, main track table, queue sheet, and a persistent bottom now-playing bar with play, next, seek, and history.",
+    "risk": "Indistinguishable from those products by design — that is the point of this exit.",
+    "wireframe": {
+      "cols": 12,
+      "rows": 10,
+      "regions": [
+        { "label": "nav", "x": 0, "y": 0, "w": 2, "h": 8 },
+        { "label": "tracks", "x": 2, "y": 0, "w": 7, "h": 8 },
+        { "label": "up next", "x": 9, "y": 0, "w": 3, "h": 8 },
+        { "label": "now playing", "x": 0, "y": 8, "w": 12, "h": 2, "accent": true }
+      ]
+    },
+    "comp": ".impeccable/mocks/decision/canon.webp"
+  },
+  "steer": true
+}

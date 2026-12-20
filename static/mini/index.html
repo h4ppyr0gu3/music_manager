@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#121110">
+    <title>Music</title>
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+    <link rel="stylesheet" href="mini.css">
+</head>
+<body>
+    <!-- Phone UI for very small touch screens with a keypad (DOOV R77: 640x480, 2.8").
+         Plain CSS and JS on purpose: nothing to compile at start-up, nothing from the
+         network, so it can be bundled into the Android app as-is. -->
+    <div id="app">
+        <header id="top"></header>
+        <main id="screen">
+            <div id="list" class="list" role="list"></div>
+        </main>
+        <div id="mini" class="mini" hidden>
+            <span class="mini-progress"><span id="mini-fill"></span></span>
+            <button id="mini-open" type="button" class="mini-open" data-f aria-label="Open now playing">
+                <span id="mini-art" class="art art-40"></span>
+                <span class="mini-text"><span id="mini-title" class="t1"></span><span id="mini-artist" class="t2"></span></span>
+            </button>
+            <button id="mini-toggle" type="button" class="mini-toggle" data-f aria-label="Play"></button>
+        </div>
+    </div>
+
+    <section id="np" class="np" hidden aria-label="Now playing">
+        <div class="np-bar">
+            <button type="button" class="icon-btn" data-np="close" data-f aria-label="Close"></button>
+            <div class="np-from"><span class="t2">Playing from</span><span id="np-from" class="t1"></span></div>
+            <button type="button" class="icon-btn" data-np="queue" data-f aria-label="Queue"></button>
+        </div>
+        <div id="np-art-wrap" class="np-art-wrap"><div id="np-art" class="np-art"></div></div>
+        <div class="np-meta">
+            <div class="np-meta-text"><div id="np-title" class="np-title"></div><div id="np-artist" class="t2"></div></div>
+            <button type="button" id="np-level" class="level-chip" data-np="level" data-f></button>
+        </div>
+        <div class="np-seek">
+            <input id="np-seek" type="range" min="0" max="1000" value="0" aria-label="Seek" tabindex="-1">
+            <div class="np-times"><span id="np-cur">0:00</span><span id="np-dur">0:00</span></div>
+        </div>
+        <div class="np-controls">
+            <button type="button" class="icon-btn big" data-np="prev" data-f aria-label="Previous"></button>
+            <button type="button" class="play-btn" data-np="toggle" data-f aria-label="Play"></button>
+            <button type="button" class="icon-btn big" data-np="next" data-f aria-label="Next"></button>
+        </div>
+    </section>
+
+    <div id="sheet-scrim" class="scrim" hidden></div>
+    <section id="sheet" class="sheet" hidden role="menu"></section>
+    <div id="toast" class="toast" hidden></div>
+    <audio id="audio" preload="auto"></audio>
+    <script src="local.js"></script>
+    <script src="native.js"></script>
+    <script src="mini.js"></script>
+</body>
+</html>
