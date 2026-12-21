@@ -1,7 +1,4 @@
-from flask import Flask, send_from_directory, send_file, jsonify, request, Response
-from concurrent.futures import ThreadPoolExecutor
-import tempfile
-import zipfile
+from flask import Flask, send_from_directory, jsonify, request, Response
 import os
 import argparse
 import xml.etree.ElementTree as ET
@@ -220,83 +217,6 @@ def write_replaygain():
             failed.append({'track': rel, 'error': str(e)})
     return jsonify({'written': written, 'skipped': skipped, 'failed': failed,
                     'reference': lib.REPLAYGAIN_REFERENCE_LUFS})
-
-
-def _target_arg(value):
-    """Target loudness from the request, kept to a sane range."""
-    try:
-        return max(-24.0, min(-6.0, float(value)))
-    except (TypeError, ValueError):
-        return -14.0
-
-
-def _render_leveled(full, target):
-    """Leveled copy of one track, measuring it first if it was never measured."""
-    row = LIBRARY.get(full)
-    if row is None or row['lufs'] is None:
-        lufs, peak, lra = lib.measure_loudness(full)
-        LIBRARY.store_loudness(full, lufs, peak, lra)
-        row = LIBRARY.get(full)
-    return lib.leveled_copy(full, row['lufs'], row['true_peak'], target, row['bitrate'])
-
-
-@app.route('/api/leveled/<path:rel>')
-def download_leveled(rel):
-    """One track re-encoded at the target loudness, as a download. The original is untouched."""
-    full = safe_abspath(rel)
-    if not full or not os.path.isfile(full):
-        return jsonify({'error': 'Not found'}), 404
-    try:
-        out = _render_leveled(full, _target_arg(request.args.get('target')))
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
-    lib.prune_leveled_cache(keep=out)
-    return send_file(out, mimetype='audio/mpeg', as_attachment=True,
-                     download_name=os.path.basename(full))
-
-
-@app.route('/api/leveled-zip', methods=['POST'])
-def download_leveled_zip():
-    """Several tracks re-encoded at the target loudness, zipped together."""
-    data = request.json or {}
-    target = _target_arg(data.get('target'))
-    fulls = [p for p in (safe_abspath(r) for r in (data.get('paths') or [])) if p and os.path.isfile(p)]
-    if not fulls:
-        return jsonify({'error': 'No songs given'}), 400
-    with ThreadPoolExecutor(max_workers=max(1, min(4, os.cpu_count() or 1))) as pool:
-        results = list(pool.map(lambda f: _try_render(f, target), fulls))
-    failed = [os.path.basename(f) for f, out in zip(fulls, results) if out is None]
-    tmp = tempfile.NamedTemporaryFile(prefix='leveled-', suffix='.zip', dir=lib.DATA_DIR, delete=False)
-    used = set()
-    with zipfile.ZipFile(tmp, 'w', compression=zipfile.ZIP_STORED) as zf:
-        for full, out in zip(fulls, results):
-            if out is None:
-                continue
-            name = base = os.path.basename(full)
-            n = 2
-            while name.lower() in used:
-                stem, ext = os.path.splitext(base)
-                name, n = f"{stem} ({n}){ext}", n + 1
-            used.add(name.lower())
-            zf.write(out, name)
-        if failed:
-            zf.writestr('FAILED.txt', '\n'.join(failed) + '\n')
-    tmp.close()
-    # Open, then unlink: the open handle keeps the data readable while it
-    # streams, and nothing is left behind in the data folder afterwards.
-    fh = open(tmp.name, 'rb')
-    os.remove(tmp.name)
-    lib.prune_leveled_cache()
-    return send_file(fh, mimetype='application/zip', as_attachment=True,
-                     download_name=f"leveled {target:g} LUFS.zip")
-
-
-def _try_render(full, target):
-    try:
-        return _render_leveled(full, target)
-    except Exception as e:
-        print(f"Leveled copy failed for {full}: {e}")
-        return None
 
 
 @app.route('/api/explicit/check', methods=['POST'])

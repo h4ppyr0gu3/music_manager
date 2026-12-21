@@ -107,8 +107,9 @@ svg { width: 22px; height: 22px; fill: currentColor; flex: none; display: block;
 .np-from { flex: 1; min-width: 0; text-align: center; }
 .np-from .t2 { margin: 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
 .np-from .t1 { font-size: 12px; }
-.np-art-wrap { flex: 1 1 auto; min-height: 60px; display: flex; align-items: center; justify-content: center; padding: 4px 0 10px; }
-.np-art { height: 100%; max-width: 100%; aspect-ratio: 1; border-radius: 6px; overflow: hidden; background: var(--ink-panel); display: flex; align-items: center; justify-content: center; color: var(--mist-mute); box-shadow: 0 10px 30px rgba(0,0,0,.5); touch-action: pan-y; }
+.np-art-wrap { flex: 1 1 auto; min-height: 60px; display: flex; align-items: center; justify-content: center; padding: 4px 0 10px; container-type: size; }
+/* always square: as big as the space allows in both directions */
+.np-art { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); border-radius: 6px; overflow: hidden; background: var(--ink-panel); display: flex; align-items: center; justify-content: center; color: var(--mist-mute); box-shadow: 0 10px 30px rgba(0,0,0,.5); touch-action: pan-y; }
 .np-art img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
 .np-art svg { width: 40%; height: 40%; }
 .np-meta { flex: none; display: flex; align-items: center; gap: 8px; }
@@ -157,6 +158,22 @@ input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border: 0; bord
 @media (min-width: 380px) {
     :root { --row: 56px; }
     .art-40 { width: 44px; height: 44px; }
+}
+/* Ordinary-size phones (the R77 is ~366px wide, so it keeps the compact sizes above). */
+@media (min-width: 400px) {
+    :root { --row: 64px; --top: 52px; --mini: 64px; }
+    body { font-size: 15px; }
+    .art-40 { width: 48px; height: 48px; }
+    .art-40 svg { width: 22px; height: 22px; }
+    .t1 { font-size: 16px; }
+    .t2 { font-size: 14px; margin-top: 3px; }
+    .top-title .t1 { font-size: 17px; }
+    .search-box { font-size: 16px; }
+    .pill, .chip-btn { height: 44px; min-width: 44px; border-radius: 22px; font-size: 14px; }
+    .sheet-item { height: 54px; font-size: 16px; }
+    .np-title { font-size: 22px; }
+    .np-times { font-size: 12px; }
+    .letter { height: 52px; font-size: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
     .sheet { animation: none; }

@@ -22,6 +22,9 @@
     const AUDIO_RE = /\.(mp3|m4a|aac|flac|ogg|opus|wav)$/i;
     const TAG_CACHE_KEY = 'mm.localTags';
     const LAPTOP_CACHE_KEY = 'mm.laptopLibrary'; // last /api/library seen, for offline launches
+    const PENDING_KEY = 'mm.pendingPlaylists'; // playlist edits made offline: { name: [paths] }
+    const loadPending = () => { try { return JSON.parse(localStorage.getItem(PENDING_KEY) || '{}'); } catch { return {}; } };
+    const savePending = (p) => localStorage.setItem(PENDING_KEY, JSON.stringify(p));
     const TEXT_FRAMES = {
         TIT2: 'title', TPE1: 'artist', TALB: 'album', TPE2: 'albumartist', TCON: 'genre',
         TRCK: 'track', TPOS: 'disc', TYER: 'year', TDRC: 'year', TSRC: 'isrc',
@@ -323,8 +326,16 @@
             },
 
             async playlists() {
+                const pending = loadPending();
                 if (laptopOnline) {
-                    try { return await laptopPlaylists(); } catch { /* use the synced files */ }
+                    // Hand over edits made while offline, then the computer's copy is the truth.
+                    for (const [name, tracks] of Object.entries(pending)) {
+                        try { await laptopSave(name, tracks); delete pending[name]; } catch { break; }
+                    }
+                    savePending(pending);
+                    if (!Object.keys(pending).length) {
+                        try { return await laptopPlaylists(); } catch { /* use the synced files */ }
+                    }
                 }
                 // The computer saves "<name>.laptop.NNNN.xspf" next to the music with
                 // relative paths; Syncthing brings them here. Newest revision wins.
@@ -343,12 +354,22 @@
                         out.push({ name, tracks });
                     } catch { /* unreadable playlist */ }
                 }
+                for (const [name, tracks] of Object.entries(pending)) {
+                    const pl = out.find((x) => x.name === name);
+                    if (pl) pl.tracks = tracks; else out.push({ name, tracks });
+                }
                 return out.sort((a, b) => a.name.localeCompare(b.name));
             },
 
+            /** Saves on the computer when it's reachable, otherwise on the phone until it is. */
             async savePlaylist(name, tracks) {
-                if (!laptopOnline) throw new Error('Playlists save on the computer. Connect to it to change them.');
-                return laptopSave(name, tracks);
+                if (laptopOnline) {
+                    try { return await laptopSave(name, tracks); } catch { laptopOnline = false; }
+                }
+                const pending = loadPending();
+                pending[name] = tracks;
+                savePending(pending);
+                return { pending: true };
             },
 
             fileUrl(p) {

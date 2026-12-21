@@ -1367,9 +1367,11 @@ ${kind === 'q' ? `<button type="button" class="btn-icon p-1 opacity-0 group-hove
             m.appendChild(b);
         });
         document.body.appendChild(m);
-        const r = m.getBoundingClientRect();
-        m.style.left = `${clamp(x, 8, window.innerWidth - r.width - 8)}px`;
-        m.style.top = `${y + r.height > window.innerHeight - 8 ? Math.max(8, y - r.height) : y}px`;
+        // offset sizes, not getBoundingClientRect: the opening animation scales the menu down at first
+        const w = m.offsetWidth, h = m.offsetHeight;
+        m.style.left = `${clamp(x, 8, window.innerWidth - w - 8)}px`;
+        const below = y + h <= window.innerHeight - 8;
+        m.style.top = `${below ? y : Math.max(8, Math.min(y - h, window.innerHeight - h - 8))}px`;
         menuEl = m;
         const first = m.querySelector('button:not(:disabled)');
         if (first) first.focus({ preventScroll: true });
@@ -1398,7 +1400,6 @@ ${kind === 'q' ? `<button type="button" class="btn-icon p-1 opacity-0 group-hove
         if (single && single.explicit_alt_id) items.push('-', { label: 'Find explicit version on Deezer', run: () => window.open(deezerUrl(single.explicit_alt_id), '_blank', 'noopener') });
         if (single && single.deezer_id) items.push({ label: 'Open this recording on Deezer', run: () => window.open(deezerUrl(single.deezer_id), '_blank', 'noopener') });
         items.push('-', { label: n === 1 && single && single.lufs != null ? 'Measure loudness again' : 'Measure loudness', run: () => startAnalysis(paths, { priority: true, force: true }) });
-        items.push({ label: n === 1 ? 'Download leveled MP3' : `Download${what} leveled (zip)`, hint: minus(settings.target), run: () => downloadLeveled(paths) });
         items.push({ label: 'Check clean / explicit on Deezer', run: () => startExplicitCheck(paths, { force: true }) });
         if (view.type === 'playlist') items.push({ label: 'Remove from this playlist', danger: true, run: () => removeFromPlaylist(paths) });
         else items.push({ label: n === 1 ? 'Delete file…' : `Delete ${n} files…`, danger: true, run: () => deleteFiles(paths) });
@@ -1431,47 +1432,7 @@ ${kind === 'q' ? `<button type="button" class="btn-icon p-1 opacity-0 group-hove
             { label: 'Shuffle order and save', run: () => shufflePlaylist() },
             { label: 'Save copy / export for phone…', run: () => openPlaylistModal('export', visible, name) },
             { label: 'Write ReplayGain tags for these songs', run: () => writeReplayGain(base) },
-            { label: 'Download leveled MP3s (zip)', hint: minus(settings.target), run: () => downloadLeveled(base, name) },
         ], r.left, r.bottom + 6);
-    }
-
-    // ------------------------------------------------- leveled downloads
-    // The server re-encodes each song at the current target loudness and
-    // sends it back; the files in the music folder are never changed.
-    let leveledBusy = false;
-    async function downloadLeveled(paths, zipName) {
-        if (!paths.length) return;
-        if (leveledBusy) { toast('Already preparing a download', { type: 'warning' }); return; }
-        leveledBusy = true;
-        const target = settings.target;
-        const dismiss = toast(paths.length === 1
-            ? `Leveling “${titleOf(T(paths[0]))}” to ${minus(target)} LUFS…`
-            : `Leveling ${plural(paths.length, 'song')} to ${minus(target)} LUFS… this takes a few seconds per song`, { timeoutMs: 0 });
-        try {
-            const res = paths.length === 1
-                ? await fetch(`/api/leveled/${paths[0].split('/').map(encodeURIComponent).join('/')}?target=${target}`)
-                : await fetch('/api/leveled-zip', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paths, target }) });
-            if (!res.ok) {
-                const data = await res.json().catch(() => ({}));
-                throw new Error(data.error || res.statusText);
-            }
-            const blob = await res.blob();
-            const name = paths.length === 1
-                ? paths[0].split('/').pop()
-                : `${zipName ? `${zipName} · ` : ''}leveled ${target} LUFS.zip`;
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url; a.download = name;
-            document.body.appendChild(a); a.click(); a.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 60000);
-            dismiss();
-            toast(`Saved ${name}`);
-        } catch (e) {
-            dismiss();
-            toast(`Could not make leveled copy: ${e.message}`, { type: 'error', timeoutMs: 5000 });
-        } finally {
-            leveledBusy = false;
-        }
     }
 
     // ---------------------------------------------------- playlist editing
@@ -1612,6 +1573,7 @@ ${kind === 'q' ? `<button type="button" class="btn-icon p-1 opacity-0 group-hove
             const a = act.dataset.act;
             if (a === 'play' && path) { playNow(path); return; }
             if (a === 'menu' && path) {
+                e.stopPropagation(); // else the page's click-outside handler closes the menu at once
                 const paths = selection.has(path) && selection.size > 1 ? selectedInOrder() : [path];
                 const r = act.getBoundingClientRect();
                 trackMenu(paths, r.right - 208, r.bottom + 4);
@@ -1947,7 +1909,6 @@ ${kind === 'q' ? `<button type="button" class="btn-icon p-1 opacity-0 group-hove
     $('sel-queue').onclick = () => addToQueue(selectedInOrder());
     $('sel-playlist').onclick = () => openPlaylistModal('add', selectedInOrder());
     $('sel-edit').onclick = () => openTagEditor(selectedInOrder());
-    $('sel-leveled').onclick = () => downloadLeveled(selectedInOrder());
     $('sel-remove').onclick = () => removeFromPlaylist(selectedInOrder());
     $('sel-delete').onclick = () => deleteFiles(selectedInOrder());
     $('sel-clear').onclick = () => setSelection([]);

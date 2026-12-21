@@ -923,9 +923,9 @@
         if (!added.length) { toast(`Already in ${name}`); return; }
         const tracks = [...pl.tracks, ...added];
         try {
-            await backend.savePlaylist(name, tracks);
+            const res = await backend.savePlaylist(name, tracks);
             pl.tracks = tracks;
-            toast(`Added to ${name}`);
+            toast(res && res.pending ? `Added to ${name} on this phone` : `Added to ${name}`);
             if (current().type === 'lists' || current().name === name) render(true);
         } catch (e) { toast(`Could not save: ${e.message}`); }
     }
